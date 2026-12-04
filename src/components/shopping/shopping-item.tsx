@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, useRef, useEffect, useCallback } from "react";
+import { memo, useState, useRef, useEffect, useCallback, useId } from "react";
 import { motion } from "framer-motion";
 import { Check, Trash2, Pencil, Minus, Plus, ArrowRightLeft, Package, Milk, Lightbulb, Droplets, Apple, MoreHorizontal } from "lucide-react";
 import type { ShoppingItem as ShoppingItemType } from "@/hooks/useShoppingList";
@@ -18,6 +18,8 @@ interface ShoppingItemProps {
   itemEmoji?: string;
 }
 
+const ACTION_BUTTON = "flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary";
+
 export const ShoppingItemCard = memo(function ShoppingItemCard({
   item, onToggle, onRemove, onEdit, onMoveCategory, categoryColor, categoryIcon, itemEmoji,
 }: ShoppingItemProps) {
@@ -27,6 +29,7 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
   const inputRef = useRef<HTMLInputElement>(null);
   const titleButton = useRef<HTMLButtonElement>(null);
   const restoreEditFocus = useRef(false);
+  const actionPanelId = useId();
   const borderColor = item.checked ? "var(--color-success)" : (categoryColor ?? CATEGORY_COLORS[item.category] ?? "#6B7280");
   const icon = itemEmoji && itemEmoji !== "🛒" ? itemEmoji : resolveItemIcon(item.title, categoryIcon ?? SHOPPING_CATEGORY_ICONS[item.category]);
   const Icon = icon === "🥛" ? Milk : icon === "💡" ? Lightbulb : icon === "🧴" ? Droplets : icon === "🍅" ? Apple : Package;
@@ -109,35 +112,71 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
               ref={titleButton}
               onClick={startEdit}
               aria-label={`ערוך שם פריט: ${item.title}`}
-              dir="auto"
               className="block min-h-11 w-full rounded-md text-start text-sm font-medium wrap-anywhere text-foreground focus-visible:outline-2 focus-visible:outline-primary"
             >
-              {item.title}
+              <bdi>{item.title}</bdi>
             </button>
           ) : (
-            <span dir="auto" className={`block text-sm font-medium wrap-anywhere ${item.checked ? "text-muted line-through" : "text-foreground"}`}>
-              {item.title}
+            <span className={`block text-sm font-medium wrap-anywhere ${item.checked ? "text-muted line-through" : "text-foreground"}`}>
+              <bdi>{item.title}</bdi>
             </span>
           )}
         </div>
         <span className="text-xs font-semibold text-muted shrink-0 max-w-16 truncate" dir="auto">{item.quantity ?? 1}{item.unit ? ` ${item.unit}` : ""}</span>
-        <button type="button" aria-label={`פעולות עבור ${item.title}`} aria-expanded={actionsOpen} onClick={() => setActionsOpen((open) => !open)} className="w-11 h-11 shrink-0 flex items-center justify-center rounded-lg text-muted hover:text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+        <button
+          type="button"
+          aria-label={`פעולות עבור ${item.title}`}
+          aria-expanded={actionsOpen}
+          aria-controls={actionsOpen ? actionPanelId : undefined}
+          onClick={() => setActionsOpen((open) => !open)}
+          className={ACTION_BUTTON}
+        >
           <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
         </button>
       </div>
       {actionsOpen && (
-          <div className="border-t border-border py-1 flex flex-wrap items-center gap-1">
-            {!item.checked && onEdit && (
-              <div className="flex items-center gap-1 me-auto" aria-label={`כמות: ${item.title}`}>
-                <button type="button" onClick={() => handleQuantityChange(-1)} disabled={(item.quantity ?? 1) <= 1} className="w-11 h-11 rounded-lg flex items-center justify-center text-muted hover:bg-primary/10 disabled:opacity-30" aria-label={`הפחת כמות: ${item.title}`}><Minus className="w-4 h-4" /></button>
-                <span className="text-sm font-semibold text-muted min-w-6 text-center" dir="auto">{item.quantity ?? 1}</span>
-                <button type="button" onClick={() => handleQuantityChange(1)} className="w-11 h-11 rounded-lg flex items-center justify-center text-muted hover:bg-primary/10" aria-label={`הוסף כמות: ${item.title}`}><Plus className="w-4 h-4" /></button>
-              </div>
-            )}
-            {onMoveCategory && !item.checked && <button type="button" onClick={() => onMoveCategory(item.id)} aria-label={`העבר לקטגוריה אחרת: ${item.title}`} className="w-11 h-11 rounded-lg flex items-center justify-center text-muted hover:text-primary hover:bg-primary/10"><ArrowRightLeft className="w-4 h-4" /></button>}
-            {onEdit && !item.checked && !isEditing && <button type="button" onClick={startEdit} aria-label={`ערוך פריט: ${item.title}`} className="w-11 h-11 rounded-lg flex items-center justify-center text-muted hover:text-primary hover:bg-primary/10"><Pencil className="w-4 h-4" /></button>}
-            <button type="button" onClick={() => onRemove(item.id)} aria-label={`מחיקת פריט: ${item.title}`} className="w-11 h-11 rounded-lg flex items-center justify-center text-muted hover:text-danger hover:bg-danger/10"><Trash2 className="w-4 h-4" /></button>
-          </div>
+        <div id={actionPanelId} className="flex flex-wrap items-center gap-1 border-t border-border py-1">
+          {!item.checked && onEdit && (
+            <div className="me-auto flex items-center gap-1" role="group" aria-label={`כמות: ${item.title}`}>
+              <button
+                type="button"
+                onClick={() => handleQuantityChange(-1)}
+                disabled={(item.quantity ?? 1) <= 1}
+                className={`${ACTION_BUTTON} disabled:opacity-30`}
+                aria-label={`הפחת כמות: ${item.title}`}
+              >
+                <Minus className="size-4" />
+              </button>
+              <span className="min-w-6 text-center text-sm font-semibold text-muted" dir="auto">{item.quantity ?? 1}</span>
+              <button
+                type="button"
+                onClick={() => handleQuantityChange(1)}
+                className={ACTION_BUTTON}
+                aria-label={`הוסף כמות: ${item.title}`}
+              >
+                <Plus className="size-4" />
+              </button>
+            </div>
+          )}
+          {onMoveCategory && !item.checked && (
+            <button type="button" onClick={() => onMoveCategory(item.id)} aria-label={`העבר לקטגוריה אחרת: ${item.title}`} className={ACTION_BUTTON}>
+              <ArrowRightLeft className="size-4" />
+            </button>
+          )}
+          {onEdit && !item.checked && !isEditing && (
+            <button type="button" onClick={startEdit} aria-label={`ערוך פריט: ${item.title}`} className={ACTION_BUTTON}>
+              <Pencil className="size-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onRemove(item.id)}
+            aria-label={`מחיקת פריט: ${item.title}`}
+            className={`${ACTION_BUTTON} hover:bg-danger/10 hover:text-danger`}
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </div>
       )}
     </motion.div>
   );

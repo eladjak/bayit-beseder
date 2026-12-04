@@ -117,8 +117,17 @@ function TasksPageV1() {
     if (showAddForm) newTaskInput.current?.focus();
   }, [showAddForm]);
 
+  useEffect(() => {
+    if (addTaskError && !isAddingTask) newTaskInput.current?.focus();
+  }, [addTaskError, isAddingTask]);
+
+  const handleNewTaskTranscript = useCallback((text: string) => {
+    setNewTaskTitle(text);
+    setTitleError(null);
+  }, []);
+
   // Supabase hooks
-  const { profile } = useProfile();
+  const { profile, loading: profileLoading } = useProfile();
   const {
     tasks: dbTasks,
     loading: tasksLoading,
@@ -508,6 +517,8 @@ function TasksPageV1() {
       } else {
         setAddTaskError(t("tasks.addFailed"));
       }
+    } catch {
+      setAddTaskError(t("tasks.addFailed"));
     } finally {
       addingTask.current = false;
       setIsAddingTask(false);
@@ -727,6 +738,7 @@ function TasksPageV1() {
               <button
                 type="button"
                 ref={addTaskButton}
+                disabled={!hasDbTasks && (profileLoading || tasksLoading)}
                 aria-disabled={isAddingTask || undefined}
                 aria-expanded={showAddForm}
                 aria-controls={showAddForm ? "new-task-form" : undefined}
@@ -742,7 +754,7 @@ function TasksPageV1() {
                     toast(locale === "he" ? "יש להגדיר בית לפני הוספת משימות" : "Set up a household before adding tasks");
                   }
                 }}
-                className="flex min-h-11 items-center gap-1.5 px-4 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="flex min-h-11 items-center gap-1.5 px-4 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
                 aria-label={t("tasks.addTask")}
               >
                 <Plus className="w-4 h-4" />
@@ -762,7 +774,7 @@ function TasksPageV1() {
 
       <div className="px-4 space-y-4">
       <details className="group rounded-2xl border border-border bg-surface px-4">
-        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-primary">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
           <span>{t("tasks.filterByCategory")} / {t("templates.title")}</span>
           <ChevronDown aria-hidden className="size-4 shrink-0 text-muted group-open:rotate-180" />
         </summary>
@@ -832,7 +844,7 @@ function TasksPageV1() {
           id="new-task-form"
           onSubmit={handleAddTask}
           aria-labelledby="new-task-title-label"
-          className="card-elevated space-y-3 border-s-4 border-s-primary p-4"
+          className="card-elevated space-y-3 p-4"
         >
           <fieldset disabled={isAddingTask} className="min-w-0 space-y-3">
             <label id="new-task-title-label" htmlFor="new-task-title" className="block font-semibold text-foreground">
@@ -859,10 +871,7 @@ function TasksPageV1() {
                 dir="auto"
               />
               <VoiceInputButton
-                onTranscript={(text) => {
-                  setNewTaskTitle(text);
-                  setTitleError(null);
-                }}
+                onTranscript={handleNewTaskTranscript}
                 ariaLabel={t("tasks.addByVoice")}
                 className="size-11 shrink-0 [&>button]:min-h-11 [&>button]:min-w-11"
               />
@@ -872,7 +881,6 @@ function TasksPageV1() {
                 id="new-task-title-error"
                 role="alert"
                 className="text-xs text-red-600 font-medium"
-                dir="rtl"
               >
                 {titleError}
               </p>
@@ -1743,7 +1751,7 @@ function TaskRowOptions({ task, photoOpen, photoAttached, onEdit, onDelete, onTo
   const { t, locale } = useTranslation();
   return (
     <details className="group w-full border-t border-border/60">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label={`${locale === "he" ? "אפשרויות" : "Options"}: ${task.title}`}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden" aria-label={`${locale === "he" ? "אפשרויות" : "Options"}: ${task.title}`}>
         {locale === "he" ? "אפשרויות" : "Options"}
         <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
       </summary>
