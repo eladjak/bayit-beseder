@@ -54,6 +54,7 @@ function VirtualizedCategoryItems({
 
   const rowVirtualizer = useVirtualizer({
     count: items.length,
+    getItemKey: (index) => items[index].id,
     getScrollElement: () => containerRef.current,
     estimateSize: () => ITEM_HEIGHT + ITEM_GAP,
     overscan: OVERSCAN,
@@ -76,6 +77,8 @@ function VirtualizedCategoryItems({
           return (
             <div
               key={item.id}
+              data-index={virtualRow.index}
+              ref={rowVirtualizer.measureElement}
               style={{
                 position: "absolute",
                 top: 0,
