@@ -109,7 +109,7 @@ export function VoiceInputButton({
             ? "bg-indigo-600 text-white shadow-lg"
             : error
               ? "bg-red-100 text-red-600 hover:bg-red-200"
-              : "bg-muted text-muted-foreground hover:bg-muted/80",
+              : "bg-primary/10 text-primary hover:bg-primary/20",
           !isSupported ? "opacity-40 cursor-not-allowed" : "cursor-pointer",
         ].join(" ")}
       >

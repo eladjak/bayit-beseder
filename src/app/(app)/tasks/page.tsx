@@ -9,7 +9,7 @@ import Image from "next/image";
 import { JoyCompletion, isConfirmedCompletion } from "@/components/joy-completion";
 import { motion, AnimatePresence } from "framer-motion";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Camera, Check, Clock, Filter, GripVertical, LayoutTemplate, Loader2, Pencil, Plus, Printer, Settings, Trash2 } from "lucide-react";
+import { Camera, Check, ChevronDown, Clock, Filter, GripVertical, LayoutTemplate, Loader2, Pencil, Plus, Printer, Settings, Trash2 } from "lucide-react";
 import {
   DndContext,
   KeyboardSensor,
@@ -101,6 +101,11 @@ function TasksPageV1() {
   const [showFilters, setShowFilters] = useState(false);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [titleError, setTitleError] = useState<string | null>(null);
+  const [addTaskError, setAddTaskError] = useState<string | null>(null);
+  const [isAddingTask, setIsAddingTask] = useState(false);
+  const newTaskInput = useRef<HTMLInputElement>(null);
+  const addTaskButton = useRef<HTMLButtonElement>(null);
+  const addingTask = useRef(false);
   const [joyConfirmation, setJoyConfirmation] = useState(0);
   const [celebratingId, setCelebratingId] = useState<string | null>(null);
   const [newTaskCategory, setNewTaskCategory] = useState("general");
@@ -108,8 +113,21 @@ function TasksPageV1() {
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const { t, locale } = useTranslation();
 
+  useEffect(() => {
+    if (showAddForm) newTaskInput.current?.focus();
+  }, [showAddForm]);
+
+  useEffect(() => {
+    if (addTaskError && !isAddingTask) newTaskInput.current?.focus();
+  }, [addTaskError, isAddingTask]);
+
+  const handleNewTaskTranscript = useCallback((text: string) => {
+    setNewTaskTitle(text);
+    setTitleError(null);
+  }, []);
+
   // Supabase hooks
-  const { profile } = useProfile();
+  const { profile, loading: profileLoading } = useProfile();
   const {
     tasks: dbTasks,
     loading: tasksLoading,
@@ -461,13 +479,15 @@ function TasksPageV1() {
   );
 
   // Add new task to DB
-  const handleAddTask = useCallback(async () => {
-    // Refuse an empty/whitespace-only title with a message a human can read.
-    // (Previously this was a silent `return` behind a disabled button, so the
-    // user got no explanation at all — a refusal you have to infer.)
-    if (!newTaskTitle.trim()) {
+  const handleAddTask = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (addingTask.current) return;
+
+    const title = newTaskTitle.trim();
+    setAddTaskError(null);
+    if (!title) {
       setTitleError(t("tasks.titleRequired"));
-      toast.error(t("tasks.titleRequired"));
+      newTaskInput.current?.focus();
       return;
     }
     setTitleError(null);
@@ -476,26 +496,34 @@ function TasksPageV1() {
     const categoryName = CATEGORY_KEY_TO_NAME[newTaskCategory] ?? newTaskCategory;
     const category = categories.find((c) => c.name === categoryName);
 
-    const todayStr = ilToday();
+    addingTask.current = true;
+    setIsAddingTask(true);
+    try {
+      const result = await createTask({
+        title,
+        category_id: category?.id ?? null,
+        assigned_to: profile?.id ?? null,
+        status: "pending",
+        due_date: ilToday(),
+        points: 10,
+        recurring: false,
+      });
 
-    const result = await createTask({
-      title: newTaskTitle.trim(),
-      category_id: category?.id ?? null,
-      assigned_to: profile?.id ?? null,
-      status: "pending",
-      due_date: todayStr,
-      points: 10,
-      recurring: false,
-    });
-
-    if (result) {
-      toast.success(t("tasks.taskAdded"));
-      setNewTaskTitle("");
-      setShowAddForm(false);
-    } else {
-      toast.error(t("tasks.addFailed"));
+      if (result) {
+        toast.success(t("tasks.taskAdded"));
+        setNewTaskTitle("");
+        setShowAddForm(false);
+        addTaskButton.current?.focus();
+      } else {
+        setAddTaskError(t("tasks.addFailed"));
+      }
+    } catch {
+      setAddTaskError(t("tasks.addFailed"));
+    } finally {
+      addingTask.current = false;
+      setIsAddingTask(false);
     }
-  }, [newTaskTitle, newTaskCategory, categories, profile, createTask, t]);
+  };
 
   const handleSaveTaskEdit = useCallback(
     async (title: string, categoryName: string) => {
@@ -708,7 +736,14 @@ function TasksPageV1() {
           <div className="flex items-center gap-2">
             <div className="relative">
               <button
+                type="button"
+                ref={addTaskButton}
+                disabled={!hasDbTasks && (profileLoading || tasksLoading)}
+                aria-disabled={isAddingTask || undefined}
+                aria-expanded={showAddForm}
+                aria-controls={showAddForm ? "new-task-form" : undefined}
                 onClick={() => {
+                  if (addingTask.current) return;
                   dismissTasksTip();
                   // A household can add its first task; demo visitors are prompted to sign in.
                   if (hasDbTasks) {
@@ -719,7 +754,7 @@ function TasksPageV1() {
                     toast(locale === "he" ? "יש להגדיר בית לפני הוספת משימות" : "Set up a household before adding tasks");
                   }
                 }}
-                className="flex min-h-11 items-center gap-1.5 px-4 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="flex min-h-11 items-center gap-1.5 px-4 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
                 aria-label={t("tasks.addTask")}
               >
                 <Plus className="w-4 h-4" />
@@ -738,8 +773,11 @@ function TasksPageV1() {
       </div>
 
       <div className="px-4 space-y-4">
-      <details className="rounded-2xl border border-border bg-surface px-4">
-        <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-primary">{t("tasks.filterByCategory")} / {t("templates.title")}</summary>
+      <details className="group rounded-2xl border border-border bg-surface px-4">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          <span>{t("tasks.filterByCategory")} / {t("templates.title")}</span>
+          <ChevronDown aria-hidden className="size-4 shrink-0 text-muted group-open:rotate-180" />
+        </summary>
         <div className="flex flex-wrap items-center gap-2 pb-4">
             {hasDbTasks && (
               <button
@@ -802,84 +840,102 @@ function TasksPageV1() {
       )}
       {/* Add Task Form (DB mode only) */}
       {showAddForm && hasDbTasks && (
-        <motion.div
-          initial={{ opacity: 0, scaleY: 0 }}
-          animate={{ opacity: 1, scaleY: 1 }}
-          style={{ transformOrigin: "top" }}
-          className="card-elevated p-4 space-y-3"
+        <form
+          id="new-task-form"
+          onSubmit={handleAddTask}
+          aria-labelledby="new-task-title-label"
+          className="card-elevated space-y-3 p-4"
         >
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={newTaskTitle}
-              onChange={(e) => {
-                setNewTaskTitle(e.target.value);
-                if (titleError) setTitleError(null);
-              }}
-              placeholder={t("tasks.whatToDo")}
-              aria-invalid={titleError ? true : undefined}
-              aria-describedby={titleError ? "new-task-title-error" : undefined}
-              className={`flex-1 px-3 py-2 rounded-lg bg-background border text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 ${
-                titleError
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-border focus:ring-primary"
-              }`}
-              dir="rtl"
-            />
-            <VoiceInputButton
-              onTranscript={(text) => setNewTaskTitle(text)}
-              ariaLabel={t("tasks.addByVoice")}
-              className="flex-shrink-0 w-8 h-8"
-            />
-          </div>
-          {titleError && (
-            <p
-              id="new-task-title-error"
-              role="alert"
-              className="text-xs text-red-600 font-medium"
-              dir="rtl"
-            >
-              {titleError}
-            </p>
-          )}
-          <div className="flex gap-2 flex-wrap">
-            {taskCategories.map((tc) => (
-              <button
-                key={tc.id}
-                onClick={() => setNewTaskCategory(tc.name)}
-                className={`px-2 py-1 rounded-full text-[10px] font-medium transition-colors ${
-                  newTaskCategory === tc.name
-                    ? "text-white"
-                    : "bg-background text-muted border border-border"
+          <fieldset disabled={isAddingTask} className="min-w-0 space-y-3">
+            <label id="new-task-title-label" htmlFor="new-task-title" className="block font-semibold text-foreground">
+              {t("tasks.whatToDo")}
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="new-task-title"
+                ref={newTaskInput}
+                type="text"
+                value={newTaskTitle}
+                onChange={(e) => {
+                  setNewTaskTitle(e.target.value);
+                  if (titleError) setTitleError(null);
+                }}
+                placeholder={locale === "he" ? "למשל, להשקות את העציצים" : "For example, water the plants"}
+                aria-invalid={titleError ? true : undefined}
+                aria-describedby={titleError ? "new-task-title-error" : undefined}
+                className={`min-h-11 min-w-0 flex-1 px-3 py-2 rounded-lg bg-background border text-base text-foreground placeholder:text-muted focus:outline-none focus:ring-2 ${
+                  titleError
+                    ? "border-red-500 focus:ring-red-500"
+                    : "border-border focus:ring-primary"
                 }`}
-                style={
-                  newTaskCategory === tc.name
-                    ? { backgroundColor: tc.color }
-                    : undefined
-                }
+                dir="auto"
+              />
+              <VoiceInputButton
+                onTranscript={handleNewTaskTranscript}
+                ariaLabel={t("tasks.addByVoice")}
+                className="size-11 shrink-0 [&>button]:min-h-11 [&>button]:min-w-11"
+              />
+            </div>
+            {titleError && (
+              <p
+                id="new-task-title-error"
+                role="alert"
+                className="text-xs text-red-600 font-medium"
               >
-                {tc.icon} {tc.name}
+                {titleError}
+              </p>
+            )}
+            <div className="flex gap-2 flex-wrap">
+              {taskCategories.map((tc) => (
+                <button
+                  type="button"
+                  key={tc.id}
+                  onClick={() => setNewTaskCategory(tc.name)}
+                  aria-pressed={newTaskCategory === tc.name}
+                  className={`min-h-11 px-3 rounded-xl text-sm font-medium transition-colors ${
+                    newTaskCategory === tc.name
+                      ? "text-white"
+                      : "bg-background text-muted border border-border"
+                  }`}
+                  style={
+                    newTaskCategory === tc.name
+                      ? { backgroundColor: tc.color }
+                      : undefined
+                  }
+                >
+                  {tc.icon} {tc.name}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                className="min-h-11 flex-1 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-70"
+              >
+                {isAddingTask
+                  ? (locale === "he" ? "המשימה נשמרת…" : "Saving task…")
+                  : t("tasks.addTask")}
               </button>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={handleAddTask}
-              className="flex-1 py-2 rounded-2xl gradient-primary text-white text-sm font-semibold shadow-md shadow-primary/20 transition-transform duration-100 active:scale-[0.97]"
-            >
-              {t("tasks.letsDoIt")}
-            </button>
-            <button
-              onClick={() => {
-                setShowAddForm(false);
-                setNewTaskTitle("");
-              }}
-              className="px-4 py-2 rounded-xl border border-border text-muted text-sm transition-transform duration-100 active:scale-[0.95]"
-            >
-              {t("common.cancel")}
-            </button>
-          </div>
-        </motion.div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddForm(false);
+                  setNewTaskTitle("");
+                  setTitleError(null);
+                  setAddTaskError(null);
+                  addTaskButton.current?.focus();
+                }}
+                className="min-h-11 px-4 rounded-xl border border-border text-muted text-sm hover:bg-background"
+              >
+                {t("common.cancel")}
+              </button>
+            </div>
+          </fieldset>
+          <p role="status" className="sr-only">
+            {isAddingTask ? (locale === "he" ? "המשימה נשמרת" : "Saving task") : ""}
+          </p>
+          {addTaskError && <p role="alert" className="text-sm font-medium text-danger">{addTaskError}</p>}
+        </form>
       )}
 
       {/* Category Filter Cards — hidden by default, toggled via Filter button in header */}
@@ -1694,9 +1750,10 @@ function TaskRowOptions({ task, photoOpen, photoAttached, onEdit, onDelete, onTo
 }) {
   const { t, locale } = useTranslation();
   return (
-    <details className="w-full border-t border-border/60">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label={`${locale === "he" ? "אפשרויות" : "Options"}: ${task.title}`}>
+    <details className="group w-full border-t border-border/60">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden" aria-label={`${locale === "he" ? "אפשרויות" : "Options"}: ${task.title}`}>
         {locale === "he" ? "אפשרויות" : "Options"}
+        <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
       </summary>
       <div className="flex flex-wrap gap-2 pb-2">
         <button type="button" onClick={onEdit} aria-label={`${t("tasks.editTask")}: ${task.title}`} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-foreground hover:bg-background"><Pencil className="h-4 w-4" />{t("tasks.editTask")}</button>

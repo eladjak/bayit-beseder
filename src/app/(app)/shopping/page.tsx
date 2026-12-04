@@ -54,6 +54,7 @@ function VirtualizedCategoryItems({
 
   const rowVirtualizer = useVirtualizer({
     count: items.length,
+    getItemKey: (index) => items[index].id,
     getScrollElement: () => containerRef.current,
     estimateSize: () => ITEM_HEIGHT + ITEM_GAP,
     overscan: OVERSCAN,
@@ -76,6 +77,8 @@ function VirtualizedCategoryItems({
           return (
             <div
               key={item.id}
+              data-index={virtualRow.index}
+              ref={rowVirtualizer.measureElement}
               style={{
                 position: "absolute",
                 top: 0,
@@ -319,15 +322,25 @@ function ShoppingPageV1() {
                 {totalCount > 0 ? `${checkedCount} מתוך ${totalCount} פריטים בסל` : (storage === "device" ? (locale === "he" ? "רשימת הקניות בטלפון הזה." : "Your shopping list on this phone.") : "כל מה שחסר בבית, ברשימה משותפת אחת.")}
               </p>
             </div>
-            <details className="relative">
-              <summary className="flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-3 text-sm font-semibold">אפשרויות</summary>
-              <div className="absolute end-0 z-20 mt-2 w-52 rounded-2xl border border-border bg-surface p-2 shadow-lg">
-                <button onClick={() => { haptic("tap"); setShowShareSheet(true); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-right text-sm hover:bg-background"><Share2 className="size-4" />{t("shopping.share.title")}</button>
-                <button onClick={() => setShowCategoryManager(true)} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-right text-sm hover:bg-background"><Settings className="size-4" />{t("shopping.manageCategories")}</button>
-                {checkedCount > 0 && <button onClick={handleClearChecked} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-right text-sm hover:bg-background"><Trash2 className="size-4" />{t("shopping.clearChecked")}</button>}
-                <div className="px-3 py-2"><PricesEntryLink /></div>
-              </div>
-            </details>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { dismissShoppingTip(); openAddForm(); }}
+                className="hidden min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:inline-flex"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                {t("shopping.addItem")}
+              </button>
+              <details className="relative">
+                <summary className="flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-3 text-sm font-semibold">אפשרויות</summary>
+                <div className="absolute end-0 z-20 mt-2 w-52 rounded-2xl border border-border bg-surface p-2 shadow-lg">
+                  <button onClick={() => { haptic("tap"); setShowShareSheet(true); }} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-right text-sm hover:bg-background"><Share2 className="size-4" />{t("shopping.share.title")}</button>
+                  <button onClick={() => setShowCategoryManager(true)} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-right text-sm hover:bg-background"><Settings className="size-4" />{t("shopping.manageCategories")}</button>
+                  {checkedCount > 0 && <button onClick={handleClearChecked} className="flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-right text-sm hover:bg-background"><Trash2 className="size-4" />{t("shopping.clearChecked")}</button>}
+                  <div className="px-3 py-2"><PricesEntryLink /></div>
+                </div>
+              </details>
+            </div>
           </div>
         </div>
       </div>
@@ -715,7 +728,7 @@ function ShoppingPageV1() {
 
       {/* Floating add button */}
       {!showForm && (
-        <div className="fixed bottom-24 start-4 z-20">
+        <div className="fixed bottom-24 start-4 z-20 lg:hidden">
           <motion.button
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
