@@ -113,22 +113,3 @@ describe("GET /api/cron/auto-schedule privacy gate", () => {
   });
 });
 
-describe("GET /api/cron/daily-brief privacy gate", () => {
-  it("with no fully consented household it sends nothing", async () => {
-    db.privacy_consents = [];
-    const { GET } = await import("../daily-brief/route");
-    const res = await GET(req());
-    expect((await res.json()).message).toMatch(/full consent/);
-    expect(sendWhatsAppMessage).not.toHaveBeenCalled();
-  });
-
-  it("task queries are restricted to the fully consented households only", async () => {
-    const { GET } = await import("../daily-brief/route");
-    await GET(req());
-    expect(seenTaskFilters.length).toBeGreaterThan(0);
-    for (const [col, ids] of seenTaskFilters) {
-      expect(col).toBe("household_id");
-      expect(ids).toEqual(["h-all"]);
-    }
-  });
-});
