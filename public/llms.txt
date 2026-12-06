@@ -8,7 +8,7 @@
 - Smart chore rotation and task management with gamification (points, streaks, achievements)
 - Weekly planning algorithm that splits tasks by home zone, day, and load
 - Shared shopping list with 22 categories and realtime sync
-- WhatsApp daily summaries and Google Calendar integration
+- Google Calendar integration
 - Passover (Pesach) mode with a 37-task, 4-stage checklist
 - PWA — works straight from the browser, installable on mobile
 
