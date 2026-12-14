@@ -1172,6 +1172,7 @@ function ArticleCTABanner({
       </div>
       <Link
         href={cta.href}
+        rel="nofollow"
         className="flex-shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-white font-bold text-sm shadow hover:shadow-md hover:scale-[1.03] active:scale-95 transition-all"
       >
         <span
@@ -1574,7 +1575,7 @@ export function BlogContent({ sanityPosts = [] }: BlogContentProps) {
         <footer className="mt-12 pb-8 text-center text-xs text-muted space-y-3">
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/" className="hover:text-primary transition-colors">{footerLinks.home}</Link>
-            <Link href="/dashboard" className="hover:text-primary transition-colors">{footerLinks.dashboard}</Link>
+            <Link rel="nofollow" href="/dashboard" className="hover:text-primary transition-colors">{footerLinks.dashboard}</Link>
             <Link href="/contact" className="hover:text-primary transition-colors">{footerLinks.contact}</Link>
             <Link href="/privacy" className="hover:text-primary transition-colors">{footerLinks.privacy}</Link>
           </div>
