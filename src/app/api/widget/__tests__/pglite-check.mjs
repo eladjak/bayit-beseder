@@ -51,6 +51,10 @@ if ((await query(`SELECT widget_snapshot('${house}','mine') AS s`))[0].s.count !
 await db.exec(`SELECT widget_set_visibility('${house}','${task}',true,(SELECT version FROM widget_choices('${house}') WHERE id='${task}'))`);
 snap = (await query(`SELECT widget_snapshot('${house}','mine') AS s`))[0].s;
 const item=snap.tasks[0];
+try {
+  await db.exec(`INSERT INTO widget_actions VALUES ('${action}','${user}','${house}','${task}','${item.due}','${snap.day}','${item.version}')`);
+  throw Error('direct receipt insert allowed');
+} catch (e) { if (e.code !== '42501') throw e; }
 const second = '00000000-0000-4000-8000-000000000005';
 await db.exec(`INSERT INTO profiles VALUES ('${second}'); INSERT INTO household_members VALUES ('${house}','${second}')`);
 if ((await query(`SELECT * FROM widget_households()`)).length !== 0) throw Error('unconsented household listed');
@@ -74,6 +78,16 @@ await db.exec(`DELETE FROM household_members WHERE user_id='${user}';
   INSERT INTO household_members VALUES ('${house}','${user}')`);
 if ((await query('SELECT * FROM widget_actions')).length || (await query('SELECT * FROM widget_task_visibility')).length)
   throw Error('membership exit retained widget state');
+// Simulate PostgREST transaction settings. Rejected requests must consume quota.
+await db.exec(`RESET ROLE; DELETE FROM widget_quota; SET ROLE authenticated;
+  BEGIN; SET LOCAL request.method = 'POST'; SELECT widget_snapshot('${another}','mine');`);
+if ((await query("SELECT current_setting('response.status') AS s"))[0].s !== '403') throw Error('missing HTTP refusal');
+await db.exec('COMMIT; RESET ROLE');
+if ((await query('SELECT hits FROM widget_quota'))[0]?.hits !== 1) throw Error('rejection lost quota');
+await db.exec(`RESET ROLE; UPDATE widget_quota SET hits=120, minute=date_trunc('minute', now());
+  INSERT INTO widget_quota VALUES ('${user}',date_trunc('minute',now()),120) ON CONFLICT DO NOTHING; SET ROLE authenticated;`);
+try { await db.exec(`SELECT widget_snapshot('${house}','mine')`); throw Error('quota bypass'); }
+catch(e) { if (e.code !== 'PT429') throw e; }
 await db.exec(`SELECT set_config('app.consent','no',false)`);
 try { await db.exec(`SELECT widget_snapshot('${house}','mine')`); throw Error('consent bypass'); } catch(e) { if(e.message==='consent bypass') throw e; }
 console.log('PGlite: migration applied; stale version rejected, title/assignment/household changes revoke opt-in, all-member consent gate, completion retry, revoked caller consent passed');

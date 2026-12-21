@@ -72,6 +72,13 @@ describe('widget API', () => {
     await POST(req({ householdId: house, taskId: house, visible: false }));
     expect(rpc).toHaveBeenCalledWith('widget_set_visibility', { p_household: house, p_task: house, p_visible: false, p_version: null });
   });
+  it('honors PostgREST HTTP status even when a scalar error body is null', async () => {
+    for (const status of [403, 409, 429]) {
+      rpc.mockResolvedValue({ data: null, error: null, status });
+      expect((await POST(req({ householdId: house, mode: 'mine' }))).status).toBe(status);
+      expect((await POST(req({ householdId: house, taskId: house, visible: false }))).status).toBe(status);
+    }
+  });
   it('maps database authorization and conflict failures', async () => {
     rpc.mockResolvedValue({ error: { code: '42501' } });
     expect((await POST(req({ householdId: house, mode: 'mine' }))).status).toBe(403);

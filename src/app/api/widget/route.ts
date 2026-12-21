@@ -44,6 +44,15 @@ function publicConfig() {
   return project && validKey ? { url, key } : null;
 }
 
+function rpcFailure(code: string, status: number) {
+  if (status === 403) return reply({ error: 'forbidden' }, 403);
+  if (status === 409) return reply({ error: 'conflict' }, 409);
+  if (status === 429 || code === 'PT429') return reply({ error: 'rate limited' }, 429, { 'Retry-After': '60' });
+  if (code === '42501') return reply({ error: 'forbidden' }, 403);
+  if (code === 'P0001') return reply({ error: 'conflict' }, 409);
+  return reply({ error: 'unavailable' }, 503);
+}
+
 export async function GET(request: Request) {
   const blocked = await limit(ipLimiter, `widget:ip:${getClientIp(request)}`);
   if (blocked) return blocked;
@@ -71,25 +80,25 @@ export async function POST(request: Request) {
     if (consent === 'unavailable') return reply({ error: 'consent_unavailable' }, 503);
     if (consent !== 'accepted') return reply({ error: 'consent_required' }, 403);
     if ('list' in body.data) {
-      const { data, error } = await db.rpc('widget_households');
-      return error ? reply({ error: 'unavailable' }, 503) : reply({ households: data });
+      const { data, error, status } = await db.rpc('widget_households');
+      return error || status >= 400 ? rpcFailure(error?.code ?? '', status) : reply({ households: data });
     }
     if ('visibility' in body.data || 'visible' in body.data) {
       const args = 'visibility' in body.data
         ? { p_household: body.data.householdId }
         : { p_household: body.data.householdId, p_task: body.data.taskId, p_visible: body.data.visible, p_version: body.data.version ?? null };
-      const { data, error } = await db.rpc('visibility' in body.data ? 'widget_choices' : 'widget_set_visibility', args);
-      if (error) return reply({ error: error.code === '42501' ? 'forbidden' : error.code === 'P0001' ? 'conflict' : 'unavailable' }, error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503);
+      const { data, error, status } = await db.rpc('visibility' in body.data ? 'widget_choices' : 'widget_set_visibility', args);
+      if (error || status >= 400) return rpcFailure(error?.code ?? '', status);
       return reply('visibility' in body.data ? { choices: data } : { ok: true });
     }
     const { householdId, mode, action } = body.data;
     if (action && mode !== 'mine') return reply({ error: 'forbidden' }, 403);
     if (action) {
-      const { error } = await db.rpc('widget_complete', { p_household: householdId, p_action: action.id, p_task: action.taskId, p_due: action.due, p_version: action.version, p_day: action.day });
-      if (error) return reply({ error: error.code === '42501' ? 'forbidden' : error.code === 'P0001' ? 'conflict' : 'unavailable' }, error.code === '42501' ? 403 : error.code === 'P0001' ? 409 : 503);
+      const { error, status } = await db.rpc('widget_complete', { p_household: householdId, p_action: action.id, p_task: action.taskId, p_due: action.due, p_version: action.version, p_day: action.day });
+      if (error || status >= 400) return rpcFailure(error?.code ?? '', status);
     }
-    const { data, error } = await db.rpc('widget_snapshot', { p_household: householdId, p_mode: mode });
-    if (error) return reply({ error: error.code === '42501' ? 'forbidden' : 'unavailable' }, error.code === '42501' ? 403 : 503);
+    const { data, error, status } = await db.rpc('widget_snapshot', { p_household: householdId, p_mode: mode });
+    if (error || status >= 400) return rpcFailure(error?.code ?? '', status);
     return reply(data);
   } catch {
     return reply({ error: 'unavailable' }, 503);
