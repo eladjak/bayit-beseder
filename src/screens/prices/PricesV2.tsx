@@ -63,6 +63,12 @@ export default function PricesV2() {
        ))}
       </ul>
      </details>
+    {itemStore && !winner && (
+      <p className="text-sm font-medium">
+       {c('source',{chain:itemStore.chainName + ' ' + itemStore.name,date:formatDayIL(itemStore.published) ?? c('unknownDate')})}
+       {!itemStore.fresh && <span className="block text-amber-700 dark:text-amber-400">{c('stale')}</span>}
+      </p>
+    )}
     {itemStore && <ul className="divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-surface dark:divide-gray-700 dark:border-gray-700">{data.items.map(item=>{const line=itemStore.lines[item.key]; return <li key={item.key} className="p-4"><p className="font-semibold">{data.titles[item.key] ?? item.key}</p>{line ? <><p>{line.name}</p><p className="tabular-nums">{formatMoney(line.cost)}</p></> : <p>{c('unmatched')}</p>}{item.canonicalId && <button className={`${button} mt-1 border border-gray-400`} disabled={saving} onClick={()=>item.pinned ? void pin(item.canonicalId!,null) : setSheet({key:item.key,canonicalId:item.canonicalId!})}>{c(item.pinned ? 'undo':'pick')}</button>}</li>})}</ul>}
     <p className="text-sm text-gray-600 dark:text-gray-400">{c('disclaimer')}</p>
    </>}

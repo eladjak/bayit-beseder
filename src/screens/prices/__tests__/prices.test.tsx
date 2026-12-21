@@ -53,3 +53,12 @@ it('shows each store publication date and marks stale and missing dates', async 
  expect(screen.getByText('רשת חסר').closest('li')?.textContent).toContain('תאריך לא ידוע');
  expect(screen.getAllByText('נתונים ישנים או ללא תאריך')).toHaveLength(2);
 });
+
+it('keeps the item price date visible when only stale stores remain', async () => {
+ const old = {...store,published:'2026-12-19T12:15',fresh:false};
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response({...data,ranked:[],otherStores:[old],verdict:null})));
+ render(<PricesV2/>);
+ const attribution = await screen.findByText(/מחירים מ-רשת סניף, פרסום: 19.12.2026/);
+ expect(attribution.closest('details')).toBeNull();
+ expect(attribution.textContent).toContain('נתונים ישנים או ללא תאריך');
+});
