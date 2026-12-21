@@ -39,7 +39,7 @@ export function StoreCard({ store, data, stale, showCommon = true, onPick, onUnp
           <p className="text-xs text-gray-600 dark:text-gray-400">
             נמצאו {store.foundCount} מתוך {total} שזוהו
           </p>
-          {published && <p className="text-xs text-gray-500 dark:text-gray-400">{published}</p>}
+          <p className="text-xs text-gray-500 dark:text-gray-400">{published ?? "תאריך פרסום המחירים אינו ידוע"}</p>
           {stale && (
             <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
               נתונים ישנים, לא נכללו בדירוג

@@ -2,67 +2,41 @@ export function formatMoney(n: number): string {
   return `${n.toFixed(2)} ₪`;
 }
 
-/** "מחירים מ-dd.mm HH:MM" in Israel time; null when the date is missing/invalid. */
-export function formatPublished(iso: string | null): string | null {
+/** Price file timestamps without an offset are local Israel wall time. */
+function publicationParts(iso: string | null): { day: string; month: string; year: string; hour: string; minute: string } | null {
   if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("he-IL", {
-    timeZone: "Asia/Jerusalem",
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(d);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `מחירים מ-${get("day")}.${get("month")} ${get("hour")}:${get("minute")}`;
+  const local = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(iso);
+  if (local) {
+    const [, year, month, day, hour, minute] = local;
+    const check = new Date(Date.UTC(+year, +month - 1, +day, +hour, +minute));
+    if (check.getUTCFullYear() !== +year || check.getUTCMonth() !== +month - 1 || check.getUTCDate() !== +day || +hour > 23 || +minute > 59) return null;
+    return { day, month, year, hour, minute };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(iso)) return null;
+  if (!publicationParts(iso.slice(0, 16))) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return { day: get("day"), month: get("month"), year: get("year"), hour: get("hour"), minute: get("minute") };
+}
+
+export function formatPublished(iso: string | null): string | null {
+  const p = publicationParts(iso);
+  return p ? `פרסום מחירים: ${p.day}.${p.month}.${p.year} ${p.hour}:${p.minute}` : null;
 }
 
 export function storeKey(s: { chain: string; storeId: string }): string {
   return `${s.chain}:${s.storeId}`;
 }
 
-/** "dd.mm.yyyy" in Israel time; null when the date is missing/invalid. */
 export function formatDayIL(iso: string | null): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("he-IL", {
-    timeZone: "Asia/Jerusalem",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).formatToParts(d);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return `${get("day")}.${get("month")}.${get("year")}`;
+  const p = publicationParts(iso);
+  return p ? `${p.day}.${p.month}.${p.year}` : null;
 }
 
-/**
- * The date the comparison's data is "correct as of": the OLDEST successful
- * update among the chains that have one. Conservative on purpose: every price
- * shown is at least this fresh, so the line never overstates freshness.
- */
-export function dataAsOf(chains: { lastOk: string | null }[]): string | null {
-  let oldest: number | null = null;
-  let oldestIso: string | null = null;
-  for (const c of chains) {
-    if (!c.lastOk) continue;
-    const t = new Date(c.lastOk).getTime();
-    if (Number.isNaN(t)) continue;
-    if (oldest === null || t < oldest) {
-      oldest = t;
-      oldestIso = c.lastOk;
-    }
-  }
-  return formatDayIL(oldestIso);
-}
-
-/** Attribution required by our legal note (workroom/bayit-price-data-legal-2026-10-02.md). */
-export function priceAttribution(chains: { lastOk: string | null }[]): string {
-  const day = dataAsOf(chains);
-  const base = "מחירים לפי פרסום הרשתות לפי חוק שקיפות המחירים";
-  return day ? `${base}, נכון ל-${day}.` : `${base}. תאריך העדכון אינו ידוע.`;
+export function priceAttribution(): string {
+  return "הרשתות מפרסמות את המחירים לפי חוק שקיפות המחירים. תאריך הפרסום מוצג לכל סניף.";
 }
 
 export const PRICE_DISCLAIMER =
