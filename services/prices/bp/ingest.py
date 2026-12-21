@@ -17,7 +17,7 @@ from pathlib import Path
 from . import parse
 from .db import connect
 from .match import Matcher, load_rules
-from .sources import CHAINS, IL, SHUFERSAL_KIND_ORDER, Chain, Fetcher, FileRef, list_shufersal, store_from_name
+from .sources import REQUIRED_ROSTERS, CHAINS, IL, SHUFERSAL_KIND_ORDER, Chain, Fetcher, FileRef, list_shufersal, store_from_name
 
 MIN_OK_RATIO = 0.8  # a chain run with fewer parsed price files than this is rejected
 
@@ -84,7 +84,29 @@ def ingest_chain(con: sqlite3.Connection, chain: Chain, matcher: Matcher, f: Fet
                 refs.extend(rk)
                 payloads.update(_download(f, rk, raw_dir))
         refs = refs if refs is not None else chain.lister(f)
-        payloads = payloads if payloads is not None else _download(f, refs, raw_dir)
+        needs_roster = chain.key in REQUIRED_ROSTERS
+        if needs_roster:
+            # Fetch the small mandatory file before hundreds of price and promo files.
+            rosters = [r for r in refs if r.kind == "stores"]
+            if len(rosters) != 1:
+                raise RuntimeError(f"{chain.key}: expected one Stores file, got {len(rosters)}")
+            roster = rosters[0]
+            downloading = payloads is None
+            if downloading:
+                payloads = _download(f, rosters, raw_dir)
+            data = payloads.get(roster.name)
+            if isinstance(data, Exception):
+                raise RuntimeError(f"{chain.key}: Stores download failed ({type(data).__name__})") from data
+            if not data:
+                raise RuntimeError(f"{chain.key}: empty Stores file")
+            header, rows = parse.iter_stores(parse.open_payload(data))
+            validated = list(rows)
+            if not validated or header.get("chainid") != chain.chain_id:
+                raise RuntimeError(f"{chain.key}: invalid Stores roster or chain ID")
+            if downloading:
+                payloads.update(_download(f, [r for r in refs if r.kind != "stores"], raw_dir))
+        elif payloads is None:
+            payloads = _download(f, refs, raw_dir)
 
         stores, products, cand, prices, promos = [], {}, set(), [], []
         code_cache: dict[str, list[str]] = {}
@@ -98,11 +120,13 @@ def ingest_chain(con: sqlite3.Connection, chain: Chain, matcher: Matcher, f: Fet
                 failed += 1
                 continue
             try:
+                if needs_roster and r.kind == "stores":
+                    stores.extend(validated)
+                    continue
                 stream = parse.open_payload(data)
                 if r.kind == "stores":
                     _, it = parse.iter_stores(stream)
-                    for s in it:
-                        stores.append(s)
+                    stores.extend(it)
                 elif r.kind == "pricefull":
                     header, it = parse.iter_prices(stream)
                     rows = list(it)

@@ -328,6 +328,9 @@ class CerberusSession:
         raise RuntimeError(f"fetch failed {url}: {last}")
 
 
+REQUIRED_ROSTERS = frozenset({"ramilevy", "osherad"})
+
+
 def list_cerberus(f: Fetcher, chain_key: str, chain_id: str, *, users_path: Path | str | None = None,
                   session_factory=CerberusSession) -> list[FileRef]:
     s = session_factory(load_portal_user(chain_key, users_path), timeout=f.timeout, retries=f.retries, pause=f.pause)
@@ -337,7 +340,14 @@ def list_cerberus(f: Fetcher, chain_key: str, chain_id: str, *, users_path: Path
             for n in names if chain_id in n and (k := _kind(n))]
     if not any(r.kind == "pricefull" for r in refs):
         raise RuntimeError(f"{chain_key}: no PriceFull files listed for chain {chain_id} ({len(names)} files seen)")
-    return latest_per_store(drop_out_of_date(refs))
+    selected = latest_per_store(drop_out_of_date(refs))
+    if chain_key in REQUIRED_ROSTERS and not any(r.kind == "stores" for r in selected):
+        listed = sum("store" in n.lower() for n in names)
+        matched = sum(r.kind == "stores" for r in refs)
+        reason = "absent from source" if not listed else ("filtered by age" if matched else "name or ID mismatch")
+        raise RuntimeError(f"{chain_key}: Stores {reason} (files={len(names)}, "
+                           f"listed={listed}, matched={matched}, selected=0). Keeping prior data")
+    return selected
 
 
 MAX_FILE_AGE_DAYS = 3

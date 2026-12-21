@@ -52,6 +52,17 @@ export default function PricesV2() {
    {unavailable && <section><p>{c('unavailable')}</p>{cities.length>0 && <p className="mt-2">{c('available')}: {cities.map(x=>x.name).join(', ')}</p>}</section>}
    {data && !unavailable && <>
     <section className="rounded-2xl border border-emerald-300 bg-[#ecfdf5] p-5 text-[#111827] dark:border-emerald-800 dark:bg-[#022c22] dark:text-[#f3f4f6]"><h2 className="font-semibold">{winner && data.verdict ? c('winner') : c('noVerdict')}</h2>{winner && data.verdict && <><p className="mt-2 text-xl font-bold">{winner.chainName} {winner.name}</p><p className="mt-2 tabular-nums">{c('saving',{amount:formatMoney(data.verdict.savingVsDearest)})}</p>{data.verdict.basis==='common' && <p>{c('partial')}</p>}<p className="mt-2 text-sm">{c('source',{chain:winner.chainName,date:formatDayIL(winner.published) ?? c('unknownDate')})}</p></>}</section>
+    <details className="space-y-2 text-sm">
+      <summary className="cursor-pointer py-3 font-semibold">{c('storeDates')}</summary>
+      <ul className="space-y-2">
+       {Array.from(new Map([...data.ranked,...data.otherStores,...data.online].map(s => [storeKey(s),s])).values()).map(s => (
+        <li key={storeKey(s)}>
+         <span className="font-medium">{s.chainName} {s.name}</span> · {formatDayIL(s.published) ?? c('unknownDate')}
+         {!s.fresh && <span className="block text-amber-700 dark:text-amber-400">{c('stale')}</span>}
+        </li>
+       ))}
+      </ul>
+     </details>
     {itemStore && <ul className="divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-surface dark:divide-gray-700 dark:border-gray-700">{data.items.map(item=>{const line=itemStore.lines[item.key]; return <li key={item.key} className="p-4"><p className="font-semibold">{data.titles[item.key] ?? item.key}</p>{line ? <><p>{line.name}</p><p className="tabular-nums">{formatMoney(line.cost)}</p></> : <p>{c('unmatched')}</p>}{item.canonicalId && <button className={`${button} mt-1 border border-gray-400`} disabled={saving} onClick={()=>item.pinned ? void pin(item.canonicalId!,null) : setSheet({key:item.key,canonicalId:item.canonicalId!})}>{c(item.pinned ? 'undo':'pick')}</button>}</li>})}</ul>}
     <p className="text-sm text-gray-600 dark:text-gray-400">{c('disclaimer')}</p>
    </>}
