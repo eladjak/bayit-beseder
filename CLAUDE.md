@@ -1,5 +1,7 @@
 # BayitBeSeder (בית בסדר) - Shared Home Maintenance App
 
+@AGENTS.md
+
 ## Project Overview
 Home maintenance management app for 2 users (Elad & Inbal/ענבל). Hebrew RTL, mobile-first PWA with gamification.
 
