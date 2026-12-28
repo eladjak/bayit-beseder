@@ -66,12 +66,17 @@ describe("stamp-sw script", () => {
     fs.copyFileSync(SW_PATH, tmp);
     const script = path.resolve(__dirname, "../../../scripts/stamp-sw.mjs");
     const run = (sha: string) => execFileSync("node", [script, tmp], { env: { ...process.env, VERCEL_GIT_COMMIT_SHA: sha } });
+    const baseVersion = loadSw({ network: async () => new Response("x") }).version;
+    expect(baseVersion).toMatch(/^v\d+$/);
+
     run("aaaaaaa1111");
     const a = fs.readFileSync(tmp, "utf8");
+    run("aaaaaaa1111");
+    expect(fs.readFileSync(tmp, "utf8")).toBe(a);
     run("bbbbbbb2222");
     const b = fs.readFileSync(tmp, "utf8");
-    expect(a).toContain('"v7-aaaaaaa"');
-    expect(b).toContain('"v7-bbbbbbb"');
+    expect(a).toContain(`"${baseVersion}-aaaaaaa"`);
+    expect(b).toContain(`"${baseVersion}-bbbbbbb"`);
     expect(a).not.toBe(b);
   });
 });
