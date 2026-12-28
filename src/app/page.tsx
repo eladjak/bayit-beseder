@@ -378,12 +378,12 @@ export default function LandingPage() {
 
           {/* Links grid */}
           <nav aria-label="קישורי אתר" className="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-6 text-xs">
-            <Link href="/dashboard" className="text-primary-ink hover:underline">דשבורד</Link>
+            <Link rel="nofollow" href="/dashboard" className="text-primary-ink hover:underline">דשבורד</Link>
             <Link href="/login" className="text-primary-ink hover:underline">התחברות</Link>
-            <Link href="/tasks" className="text-primary-ink hover:underline">משימות</Link>
-            <Link href="/shopping" className="text-primary-ink hover:underline">קניות</Link>
-            <Link href="/weekly" className="text-primary-ink hover:underline">שבועי</Link>
-            <Link href="/stats" className="text-primary-ink hover:underline">סטטיסטיקות</Link>
+            <Link rel="nofollow" href="/tasks" className="text-primary-ink hover:underline">משימות</Link>
+            <Link rel="nofollow" href="/shopping" className="text-primary-ink hover:underline">קניות</Link>
+            <Link rel="nofollow" href="/weekly" className="text-primary-ink hover:underline">שבועי</Link>
+            <Link rel="nofollow" href="/stats" className="text-primary-ink hover:underline">סטטיסטיקות</Link>
             <Link href="/blog" className="text-primary-ink hover:underline">בלוג</Link>
           </nav>
 

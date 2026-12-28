@@ -54,7 +54,7 @@ export function OnlineSection({ data }: { data: CompareResponse }) {
                 <p className="text-xs text-gray-600 dark:text-gray-400">
                   נמצאו {s.foundCount} מתוך {total} שזוהו
                 </p>
-                {pub && <p className="text-xs text-gray-500">{pub}</p>}
+                <p className="text-xs text-gray-500">{pub ?? "תאריך פרסום המחירים אינו ידוע"}{!s.fresh && " · נתונים ישנים או ללא תאריך"}</p>
               </div>
               <p className="font-bold shrink-0">{formatMoney(s.foundTotal)}</p>
             </li>
@@ -80,22 +80,14 @@ export function UnknownItems({ data }: { data: CompareResponse }) {
 export function PricesFooter({ data }: { data: CompareResponse }) {
   return (
     <footer className="text-xs text-gray-600 dark:text-gray-400 space-y-2 pb-4">
-      <p className="font-medium text-gray-700 dark:text-gray-300">{priceAttribution(data.chains)}</p>
+      <p className="font-medium text-gray-700 dark:text-gray-300">{priceAttribution()}</p>
+      {data.chains.filter(chain => chain.lastRunFailed).map(chain => (
+        <p key={chain.key} className="text-amber-700 dark:text-amber-400">
+          {chain.name} · העדכון האחרון נכשל. בדקו את תאריך הפרסום בסניף.
+        </p>
+      ))}
       <p>{PRICE_DISCLAIMER}</p>
       <p>{NO_AFFILIATION}</p>
-      <ul className="space-y-0.5">
-        {data.chains.map((c) => {
-          const pub = formatPublished(c.lastOk);
-          return (
-            <li key={c.key}>
-              {c.name}: {pub ? pub.replace("מחירים מ-", "עודכן ") : "אין עדכון"}
-              {c.lastRunFailed && (
-                <span className="text-amber-700 dark:text-amber-400"> (העדכון האחרון נכשל)</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
       <p>מיקומים: © OpenStreetMap</p>
     </footer>
   );

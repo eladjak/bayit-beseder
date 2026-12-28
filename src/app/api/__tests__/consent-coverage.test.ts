@@ -82,6 +82,7 @@ const ALLOW: Record<string, string> = {
  * the same file does not excuse an unguarded GET, so these are listed per method.
  */
 const ALLOW_METHOD: Record<string, string> = {
+  "api/widget/route.ts GET": "Pre-login bootstrap serves only the public Supabase URL and publishable client key. No user or household data.",
   "api/push/subscribe/route.ts DELETE": "withdrawing a notification subscription must always work; it only clears the caller's own push endpoint",
   "api/invite/route.ts GET": "invite-link check for a NOT-yet-signed-in invitee, authenticated only by the secret invite code; returns the household name and the owner's first name, nothing else (open decision: gate it on the household's consent)",
   "api/mcp/route.ts GET": "returns 405 (no streaming transport); touches no data",
