@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_VERSION = "v7";
+const CACHE_VERSION = "v8";
 const CACHE_NAME = `bayit-beseder-${CACHE_VERSION}`;
 
 // These JS/CSS chunks change on every deploy — cache them aggressively
