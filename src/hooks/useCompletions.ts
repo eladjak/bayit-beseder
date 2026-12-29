@@ -25,6 +25,8 @@ interface UseCompletionsReturn {
   completions: TaskCompletionRow[];
   loading: boolean;
   error: string | null;
+  /** Only a failed load. `error` also carries a failed complete or undo. */
+  loadError: string | null;
   markComplete: (params: {
     taskId: string;
     userId: string;
@@ -56,10 +58,12 @@ export function useCompletions(
   const [completions, setCompletions] = useState<TaskCompletionRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchCompletions = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setLoadError(null);
 
     try {
       let query = supabase
@@ -81,6 +85,7 @@ export function useCompletions(
 
       if (fetchError) {
         setError(fetchError.message);
+        setLoadError(fetchError.message);
         setCompletions([]);
       } else {
         setCompletions(data ?? []);
@@ -206,6 +211,7 @@ export function useCompletions(
     completions,
     loading,
     error,
+    loadError,
     markComplete,
     undoComplete,
     getHistory,
