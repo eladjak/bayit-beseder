@@ -213,13 +213,34 @@ export async function resolveHouseholdForToken(
   }
 
   const row = data as unknown as Record<string, unknown>;
+  const householdId = row.household_id as string;
+  const createdBy = (row.created_by as string | null | undefined) ?? null;
+
+  // If the token records a creator, that creator MUST still be a
+  // member of this household — removing a member immediately stops their tokens.
+  if (createdBy) {
+    const { data: membership, error: memberError } = await supabase
+      .from("household_members")
+      .select("user_id")
+      .eq("household_id", householdId)
+      .eq("user_id", createdBy)
+      .maybeSingle();
+
+    if (memberError) {
+      return { status: "error", message: memberError.message };
+    }
+    if (!membership) {
+      return { status: "not_found" };
+    }
+  }
+
   return {
     status: "ok",
-    householdId: row.household_id as string,
+    householdId,
     tokenId: (row.id as string | undefined) ?? "",
     label: (row.label as string | null | undefined) ?? null,
     scopes: normalizeScopes(row.scopes),
-    createdBy: (row.created_by as string | null | undefined) ?? null,
+    createdBy,
     isAgent: row.is_agent === true,
     agentName: (row.agent_name as string | null | undefined) ?? null,
   };

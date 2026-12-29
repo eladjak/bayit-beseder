@@ -3,6 +3,7 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { DeleteAccountError, deleteAccount } from "@/lib/privacy/delete-account";
+import { clearCalendarTokens, getCalendarTokens } from "@/lib/calendar-tokens";
 
 // Deleting an account is rare. A tight limit also blunts guessing the confirmation.
 const limiter = rateLimit({ windowMs: 60_000, max: 5 });
@@ -64,12 +65,7 @@ export async function POST(request: NextRequest) {
   // person keeps a working calendar connection.
   let toRevoke: string | undefined;
   try {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("google_calendar_tokens")
-      .eq("id", user.id)
-      .maybeSingle();
-    const tokens = profile?.google_calendar_tokens as { access_token?: string; refresh_token?: string } | null;
+    const { tokens } = await getCalendarTokens(user.id, service);
     toRevoke = tokens?.refresh_token ?? tokens?.access_token;
   } catch {
     // Non-fatal: nothing to revoke.
@@ -77,6 +73,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await deleteAccount(service, user.id);
+    await clearCalendarTokens(user.id, service).catch(() => undefined);
     // Committed. Now, and only now, ask Google to invalidate the calendar token we held (best effort).
     if (toRevoke) {
       try {

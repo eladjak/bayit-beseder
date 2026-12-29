@@ -64,7 +64,7 @@ const del = (id: string, hh: string) =>
   });
 
 beforeEach(() => {
-  db = createFakeDb();
+  db = createFakeDb({ household_members: [{ household_id: HH_A, user_id: USER, role: "owner" }] });
   session.user = { id: USER };
   session.memberOf = new Set([HH_A]);
   process.env.NEXT_PUBLIC_SUPABASE_URL = "http://fake.local";

@@ -4,19 +4,23 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/database";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { requireConsent } from "@/lib/privacy/consent-server";
+import {
+  isInviteExpired,
+  isLegacyInviteCode,
+  isMissingColumnError,
+  MAX_HOUSEHOLD_MEMBERS,
+} from "@/lib/invite-code";
 
 // 5 requests per minute — brute-force protection on invite code submission.
 const limiter = rateLimit({ windowMs: 60_000, max: 5 });
 
 /**
  * POST /api/invite/join
- * Joins the current user to a household using an invite code.
- * Sets partner_id on both profiles.
+ * Joins the current user to a household using an active, unexpired invite code.
  *
  * Body: { code: string }
  */
 export async function POST(request: NextRequest) {
-  // A6: Rate limiting — strict limit to prevent invite-code brute-forcing.
   const rateLimitResult = await limiter.check(getClientIp(request));
   if (!rateLimitResult.success) {
     return NextResponse.json(
@@ -49,15 +53,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { code } = body;
-  if (!code) {
+  const rawCode = body.code?.trim();
+  if (!rawCode) {
     return NextResponse.json({ error: "Missing invite code" }, { status: 400 });
   }
+  const normalizedCode = rawCode.toUpperCase();
 
-  // Fetch the current user's profile.
-  // NOTE: the household relationship is modeled via household_members + profiles.household_id.
-  // There is NO partner_id column on profiles (legacy field, never created in prod) — selecting
-  // it makes PostgREST 400 and silently breaks the entire join. Do not reference it.
   const { data: joinerProfile, error: joinerError } = await supabase
     .from("profiles")
     .select("id, display_name, household_id")
@@ -68,21 +69,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
 
-  // Prevent joining if already in a household
   if (joinerProfile.household_id) {
-    return NextResponse.json(
-      { error: "already_in_household" },
-      { status: 409 }
-    );
+    return NextResponse.json({ error: "already_in_household" }, { status: 409 });
   }
 
-  // Use service role client for invite-code lookups AND writes.
-  // RLS blocks a non-member from reading another household / its members, which
-  // would make a valid invite code 404. The invite code itself is the bearer
-  // secret (rate-limited above), so resolving it via the service client is safe.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
   if (!supabaseUrl || !supabaseServiceKey) {
     return NextResponse.json({ error: "Server not configured" }, { status: 500 });
   }
@@ -90,37 +82,58 @@ export async function POST(request: NextRequest) {
   const serviceClient = createServiceClient<Database>(supabaseUrl, supabaseServiceKey);
 
   // Find the household by invite code
-  const { data: household, error: householdError } = await serviceClient
+  let { data: household, error: householdError } = await serviceClient
     .from("households")
-    .select("id, name, invite_code")
-    .eq("invite_code", code.toUpperCase())
-    .single();
+    .select("id, name, invite_code, invite_code_expires_at" as "id, name, invite_code")
+    .eq("invite_code", normalizedCode)
+    .maybeSingle();
+
+  if (householdError && isMissingColumnError(householdError.message)) {
+    ({ data: household, error: householdError } = await serviceClient
+      .from("households")
+      .select("id, name, invite_code")
+      .eq("invite_code", normalizedCode)
+      .maybeSingle());
+  }
 
   if (householdError || !household) {
+    if (isLegacyInviteCode(normalizedCode)) {
+      return NextResponse.json({ error: "invite_expired" }, { status: 410 });
+    }
     return NextResponse.json({ error: "Invalid invite code" }, { status: 404 });
   }
 
-  // Find the owner of this household
-  const { data: ownerMember, error: ownerError } = await serviceClient
-    .from("household_members")
-    .select("user_id")
-    .eq("household_id", household.id)
-    .eq("role", "owner")
-    .single();
+  const expiresAt =
+    (household as unknown as { invite_code_expires_at?: string | null }).invite_code_expires_at ??
+    null;
+  if (isInviteExpired(expiresAt)) {
+    return NextResponse.json({ error: "invite_expired" }, { status: 410 });
+  }
 
-  if (ownerError || !ownerMember) {
+  // Check current members (owner lookup + household size cap)
+  const { data: members, error: membersError } = await serviceClient
+    .from("household_members")
+    .select("user_id, role")
+    .eq("household_id", household.id);
+
+  if (membersError) {
+    return NextResponse.json({ error: "Failed to verify household" }, { status: 500 });
+  }
+
+  const memberList = members ?? [];
+  const ownerMember = memberList.find((m) => m.role === "owner");
+  if (!ownerMember) {
     return NextResponse.json({ error: "Household owner not found" }, { status: 404 });
   }
 
-  // Prevent joining own household
-  if (ownerMember.user_id === user.id) {
-    return NextResponse.json(
-      { error: "cannot_join_own_household" },
-      { status: 409 }
-    );
+  if (memberList.some((m) => m.user_id === user.id)) {
+    return NextResponse.json({ error: "cannot_join_own_household" }, { status: 409 });
   }
 
-  // Add joiner to household_members
+  if (memberList.length >= MAX_HOUSEHOLD_MEMBERS) {
+    return NextResponse.json({ error: "household_full" }, { status: 409 });
+  }
+
   const { error: memberError } = await serviceClient
     .from("household_members")
     .insert({
@@ -131,13 +144,9 @@ export async function POST(request: NextRequest) {
 
   if (memberError) {
     console.error("[invite/join] Failed to add member:", memberError);
-    return NextResponse.json(
-      { error: "Failed to join household" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to join household" }, { status: 500 });
   }
 
-  // Update joiner's profile: set household_id (partnership is via household_members).
   const { error: joinerUpdateError } = await serviceClient
     .from("profiles")
     .update({ household_id: household.id })
@@ -145,18 +154,14 @@ export async function POST(request: NextRequest) {
 
   if (joinerUpdateError) {
     console.error("[invite/join] Failed to update joiner profile:", joinerUpdateError);
-    return NextResponse.json(
-      { error: "Failed to update profile" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }
 
-  // Fetch owner display name for response
   const { data: ownerProfile } = await serviceClient
     .from("profiles")
     .select("display_name")
     .eq("id", ownerMember.user_id)
-    .single();
+    .maybeSingle();
 
   return NextResponse.json({
     success: true,

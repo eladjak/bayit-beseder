@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { clearCalendarTokens, getCalendarTokens } from "@/lib/calendar-tokens";
 
 /**
  * POST /api/calendar/disconnect
@@ -17,19 +18,11 @@ export async function POST() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Fetch current tokens to revoke them with Google
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("google_calendar_tokens")
-    .eq("id", user.id)
-    .single();
+  // Fetch current tokens server-side to revoke them with Google
+  const { tokens } = await getCalendarTokens(user.id);
 
   // Attempt to revoke the access token so it becomes invalid on Google's side
-  if (profile?.google_calendar_tokens) {
-    const tokens = profile.google_calendar_tokens as {
-      access_token?: string;
-      refresh_token?: string;
-    };
+  if (tokens) {
     const tokenToRevoke = tokens.access_token ?? tokens.refresh_token;
     if (tokenToRevoke) {
       try {
@@ -44,11 +37,8 @@ export async function POST() {
     }
   }
 
-  // Clear tokens and cached calendar ID from Supabase profile
-  const { error } = await supabase
-    .from("profiles")
-    .update({ google_calendar_tokens: null, google_calendar_id: null })
-    .eq("id", user.id);
+  // Clear tokens and cached calendar ID from the server-only store
+  const { error } = await clearCalendarTokens(user.id);
 
   if (error) {
     console.error("[calendar/disconnect] Failed to clear tokens:", error);

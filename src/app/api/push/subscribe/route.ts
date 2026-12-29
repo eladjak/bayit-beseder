@@ -3,6 +3,10 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { requireConsent } from "@/lib/privacy/consent-server";
+import {
+  MAX_PUSH_BODY_BYTES,
+  validateAndSanitizePushSubscription,
+} from "@/lib/push-endpoint";
 
 // 10 requests per minute — prevents repeated subscription spam.
 const limiter = rateLimit({ windowMs: 60_000, max: 10 });
@@ -15,7 +19,7 @@ const limiter = rateLimit({ windowMs: 60_000, max: 10 });
  */
 export async function POST(request: NextRequest) {
   // A6: Rate limiting.
-  const rateLimitResult = await limiter.check(getClientIp(request));
+  const rateLimitResult = await limiter.check(`push-subscribe:ip:${getClientIp(request)}`);
   if (!rateLimitResult.success) {
     return NextResponse.json(
       { error: "Too many requests" },
@@ -50,9 +54,21 @@ export async function POST(request: NextRequest) {
     if (consentGuard) return consentGuard;
   }
 
+  // Cap raw request body size BEFORE JSON.parse
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_PUSH_BODY_BYTES) {
+    return NextResponse.json({ error: "Subscription payload too large" }, { status: 413 });
+  }
+
   let body: { userId?: string; subscription?: unknown };
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody) as { userId?: string; subscription?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
@@ -71,25 +87,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Validate subscription shape
-  const sub = subscription as Record<string, unknown>;
-  if (
-    typeof sub.endpoint !== "string" ||
-    !sub.keys ||
-    typeof (sub.keys as Record<string, unknown>).p256dh !== "string" ||
-    typeof (sub.keys as Record<string, unknown>).auth !== "string"
-  ) {
-    return NextResponse.json(
-      { error: "Invalid subscription format" },
-      { status: 400 }
-    );
+  // Validate subscription shape, HTTPS allowlisted push-service host, and strip unknown keys
+  const validated = validateAndSanitizePushSubscription(subscription);
+  if (!validated.ok) {
+    return NextResponse.json({ error: validated.error }, { status: 400 });
   }
 
   const serviceClient = createServiceClient(supabaseUrl, supabaseServiceKey);
 
   const { error } = await serviceClient
     .from("profiles")
-    .update({ push_subscription: subscription })
+    .update({ push_subscription: validated.subscription })
     .eq("id", userId);
 
   if (error) {
@@ -120,7 +128,6 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  // A2: Authenticate the caller via session cookie
   const supabase = await createClient();
   const {
     data: { user },
@@ -142,7 +149,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Missing userId" }, { status: 400 });
   }
 
-  // A2: Verify the userId in the request body matches the authenticated user
   if (userId !== user.id) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

@@ -10,7 +10,7 @@ import {
   GoogleCalendarApiError,
   type GoogleTokens,
 } from "@/lib/google-calendar";
-import type { Json } from "@/lib/types/database";
+import { clearCalendarTokens, listConnectedCalendarUsers, saveCalendarTokens, updateCalendarId } from "@/lib/calendar-tokens";
 import { ilDay } from "@/lib/il-date";
 
 /** Distinguishes an auth/permission failure (needs reconnect) from a transient one. */
@@ -43,10 +43,7 @@ async function logAndMaybeDisconnect(
   console.error(`[cron/calendar-sync] ${action} failed for ${profileId}${detail}:`, err);
 
   if (classify(err).needsReconnect) {
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: null, google_calendar_id: null })
-      .eq("id", profileId);
+    await clearCalendarTokens(profileId, supabase);
   }
 }
 
@@ -81,11 +78,8 @@ export async function GET(request: NextRequest) {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-  // Fetch all profiles with Google Calendar tokens
-  const { data: profiles, error: profilesError } = await supabase
-    .from("profiles")
-    .select("id, household_id, google_calendar_tokens, google_calendar_id")
-    .not("google_calendar_tokens", "is", null);
+  // Fetch all users with Google Calendar tokens from the server-only store
+  const { data: profiles, error: profilesError } = await listConnectedCalendarUsers(supabase);
 
   if (profilesError) {
     console.error("[cron/calendar-sync] Failed to fetch profiles:", profilesError);
@@ -145,10 +139,7 @@ export async function GET(request: NextRequest) {
       console.error(`[cron/calendar-sync] Token refresh failed for ${profile.id}:`, err);
 
       // Clear invalid tokens so the UI shows disconnected
-      await supabase
-        .from("profiles")
-        .update({ google_calendar_tokens: null, google_calendar_id: null })
-        .eq("id", profile.id);
+      await clearCalendarTokens(profile.id, supabase);
 
       results.push({ userId: profile.id, status: "error", reason: "token refresh failed" });
       continue;
@@ -157,11 +148,8 @@ export async function GET(request: NextRequest) {
     tokens = updatedTokens;
 
     // Persist refreshed token if it changed
-    if (updatedTokens.access_token !== (rawTokens as unknown as GoogleTokens).access_token) {
-      await supabase
-        .from("profiles")
-        .update({ google_calendar_tokens: tokens as unknown as Json })
-        .eq("id", profile.id);
+    if (updatedTokens.access_token !== rawTokens.access_token) {
+      await saveCalendarTokens(profile.id, tokens, undefined, supabase);
     }
 
     // Resolve calendar id
@@ -169,10 +157,7 @@ export async function GET(request: NextRequest) {
     if (!calendarId) {
       try {
         calendarId = await getPrimaryCalendarId(accessToken);
-        await supabase
-          .from("profiles")
-          .update({ google_calendar_id: calendarId })
-          .eq("id", profile.id);
+        await updateCalendarId(profile.id, calendarId, supabase);
       } catch (err) {
         await logAndMaybeDisconnect(supabase, profile.id, err, "calendar id resolution");
         const reason = classify(err).needsReconnect ? "needs_reconnect" : "calendar id resolution failed";

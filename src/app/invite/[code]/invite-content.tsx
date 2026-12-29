@@ -13,6 +13,8 @@ import { checkConsent } from "@/lib/privacy/client";
 type PageState =
   | "loading"
   | "invalid"
+  | "expired"
+  | "rate_limited"
   | "not_logged_in"
   | "already_in_household"
   | "own_household"
@@ -62,6 +64,14 @@ export function InviteContent() {
       try {
       // Validate the invite code
       const res = await fetch(`/api/invite?code=${encodeURIComponent(code)}`);
+      if (res.status === 410) {
+        setPageState("expired");
+        return;
+      }
+      if (res.status === 429) {
+        setPageState("rate_limited");
+        return;
+      }
       if (!res.ok) {
         setPageState("invalid");
         return;
@@ -70,14 +80,14 @@ export function InviteContent() {
       const data = (await res.json()) as {
         valid: boolean;
         householdName: string;
-        ownerName: string | null;
-        inviteCode: string;
+        inviterFirstName?: string | null;
+        ownerName?: string | null;
       };
 
       setHouseholdInfo({
         householdName: data.householdName,
-        ownerName: data.ownerName,
-        inviteCode: data.inviteCode,
+        ownerName: data.inviterFirstName ?? data.ownerName ?? null,
+        inviteCode: code,
       });
 
       // Check if user is logged in
@@ -165,6 +175,11 @@ export function InviteContent() {
           setPageState("already_in_household");
         } else if (data.error === "consent_required") {
           setPageState("needs_consent");
+        } else if (res.status === 410 || data.error === "invite_expired") {
+          setPageState("expired");
+        } else if (data.error === "household_full") {
+          toast.error(t("invite.householdFull"));
+          setPageState("ready_to_join");
         } else if (data.error === "cannot_join_own_household") {
           setPageState("own_household");
         } else {
@@ -194,7 +209,7 @@ export function InviteContent() {
       toast.error("שגיאה בחיבור לשרת");
       setPageState("ready_to_join");
     }
-  }, [code, householdInfo, router]);
+  }, [code, householdInfo, router, t]);
 
   const handleLoginRedirect = useCallback(() => {
     router.push(`/login`);
@@ -270,6 +285,57 @@ export function InviteContent() {
                   className="w-full py-3 gradient-primary text-white rounded-2xl font-semibold text-sm shadow-md shadow-primary/20"
                 >
                   חזרה לאפליקציה
+                </button>
+              </motion.div>
+            )}
+
+            {pageState === "expired" && (
+              <motion.div
+                key="expired"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-center py-4 space-y-3"
+              >
+                <div className="text-4xl">🔐</div>
+                <h2 className="text-lg font-bold text-foreground">
+                  {t("invite.expiredTitle")}
+                </h2>
+                <p className="text-sm text-muted leading-relaxed">
+                  {t("invite.expiredBody")}
+                </p>
+                <p className="text-xs text-muted bg-primary/5 border border-primary/10 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                  {t("invite.expiredHint")}
+                </p>
+                <button
+                  onClick={() => router.push("/dashboard")}
+                  className="w-full py-3 gradient-primary text-white rounded-2xl font-semibold text-sm shadow-md shadow-primary/20"
+                >
+                  {t("invite.backToApp")}
+                </button>
+              </motion.div>
+            )}
+
+            {pageState === "rate_limited" && (
+              <motion.div
+                key="rate_limited"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-center py-4 space-y-3"
+              >
+                <div className="text-4xl">⏳</div>
+                <h2 className="text-lg font-bold text-foreground">
+                  {t("invite.rateLimitedTitle")}
+                </h2>
+                <p className="text-sm text-muted">
+                  {t("invite.rateLimitedBody")}
+                </p>
+                <button
+                  onClick={() => router.push("/dashboard")}
+                  className="w-full py-3 gradient-primary text-white rounded-2xl font-semibold text-sm shadow-md shadow-primary/20"
+                >
+                  {t("invite.backToApp")}
                 </button>
               </motion.div>
             )}

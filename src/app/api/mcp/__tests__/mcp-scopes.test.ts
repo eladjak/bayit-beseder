@@ -93,6 +93,10 @@ beforeEach(() => {
       tok("t-del", RAW_DEL, ["read", "write", "delete_tasks"]),
       tok("t-dlv", RAW_DLV, ["read", "write", "deliver_to_me"]),
     ],
+    household_members: [
+      { household_id: HH_A, user_id: USER_A, role: "owner" },
+      { household_id: HH_A, user_id: USER_C, role: "member" },
+    ],
     profiles: [
       { id: USER_A, household_id: HH_A, display_name: "א", whatsapp_phone: PHONE_A },
       { id: USER_C, household_id: HH_A, display_name: "ג", whatsapp_phone: PHONE_C },

@@ -7,7 +7,7 @@ import {
   taskToCalendarEvent,
   type GoogleTokens,
 } from "@/lib/google-calendar";
-import type { Json } from "@/lib/types/database";
+import { clearCalendarTokens, getCalendarTokens, saveCalendarTokens } from "@/lib/calendar-tokens";
 import { ilDay } from "@/lib/il-date";
 import { requireConsent } from "@/lib/privacy/consent-server";
 
@@ -35,18 +35,8 @@ export async function POST() {
     if (consentGuard) return consentGuard;
   }
 
-  // Load profile + tokens
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("google_calendar_tokens, google_calendar_id")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile) {
-    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
-  }
-
-  const rawTokens = profile.google_calendar_tokens;
+  // Load tokens from the server-only store
+  const { tokens: rawTokens, calendarId: storedCalendarId } = await getCalendarTokens(user.id);
   if (!rawTokens) {
     return NextResponse.json(
       { error: "Google Calendar not connected" },
@@ -54,7 +44,7 @@ export async function POST() {
     );
   }
 
-  let tokens = rawTokens as unknown as GoogleTokens;
+  let tokens = rawTokens;
 
   // Validate / refresh access token
   let accessToken: string;
@@ -65,10 +55,7 @@ export async function POST() {
     console.error("[calendar/sync] Token refresh failed:", err);
 
     // Clear invalid tokens so the UI shows disconnected state
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: null, google_calendar_id: null })
-      .eq("id", user.id);
+    await clearCalendarTokens(user.id);
 
     return NextResponse.json(
       { error: "הרשאות Google Calendar פגו. יש להתחבר מחדש." },
@@ -79,15 +66,12 @@ export async function POST() {
   tokens = updatedTokens;
 
   // If token was refreshed, persist updated tokens
-  if (updatedTokens.access_token !== (rawTokens as unknown as GoogleTokens).access_token) {
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: tokens as unknown as Json })
-      .eq("id", user.id);
+  if (updatedTokens.access_token !== rawTokens.access_token) {
+    await saveCalendarTokens(user.id, tokens);
   }
 
   // Use "primary" alias — works with calendar.events scope, no calendarList permission needed
-  const calendarId = (profile.google_calendar_id as string | null) ?? "primary";
+  const calendarId = storedCalendarId ?? "primary";
 
   // Date range: today → 7 days from now (in ISO format, Israel timezone)
   const now = new Date();
@@ -203,32 +187,20 @@ export async function GET() {
     if (consentGuard) return consentGuard;
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("google_calendar_tokens, google_calendar_id")
-    .eq("id", user.id)
-    .single();
-
-  const rawTokens = profile?.google_calendar_tokens;
-  if (!rawTokens) {
+  const { tokens, calendarId } = await getCalendarTokens(user.id);
+  if (!tokens) {
     return NextResponse.json({ connected: false, calendarId: null });
   }
 
   // Validate that the tokens can still be refreshed
-  const tokens = rawTokens as unknown as GoogleTokens;
   try {
     await getValidAccessToken(tokens);
   } catch {
     // Tokens are dead -- clear them and report disconnected
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: null, google_calendar_id: null })
-      .eq("id", user.id);
+    await clearCalendarTokens(user.id);
 
     return NextResponse.json({ connected: false, calendarId: null });
   }
-
-  const calendarId = (profile?.google_calendar_id as string | null) ?? null;
 
   return NextResponse.json({ connected: true, calendarId });
 }

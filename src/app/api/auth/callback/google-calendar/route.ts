@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { hasCurrentConsent } from "@/lib/privacy/consent-server";
 import { createClient } from "@/lib/supabase/server";
 import { exchangeCodeForTokens } from "@/lib/google-calendar";
-import type { Json } from "@/lib/types/database";
+import { saveCalendarTokens } from "@/lib/calendar-tokens";
 
 /**
  * GET /api/auth/callback/google-calendar
@@ -64,11 +64,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${appUrl}/settings?calendar=error&reason=consent_required`);
     }
 
-    // Persist tokens in the profiles table (cast via Json which is the DB column type)
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: tokens as unknown as Json })
-      .eq("id", user.id);
+    // Persist tokens in the server-only user_calendar_tokens table
+    const { error: updateError } = await saveCalendarTokens(user.id, tokens);
 
     if (updateError) {
       console.error(

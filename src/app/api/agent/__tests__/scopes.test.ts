@@ -93,6 +93,11 @@ function seed(): Record<string, Record<string, unknown>[]> {
       { id: USER_C, household_id: HH_A, display_name: "אחרת", whatsapp_phone: PHONE_C },
       { id: USER_B, household_id: HH_B, display_name: "בי", whatsapp_phone: PHONE_B },
     ],
+    household_members: [
+      { household_id: HH_A, user_id: USER_A, role: "owner" },
+      { household_id: HH_A, user_id: USER_C, role: "member" },
+      { household_id: HH_B, user_id: USER_B, role: "owner" },
+    ],
     tasks: [
       { id: T_A, household_id: HH_A, title: "לשטוף כלים", status: "pending", due_date: "2026-01-01", assigned_to: null, points: 10, category_id: null },
       { id: T_A2, household_id: HH_A, title: "לקפל כביסה", status: "pending", due_date: "2026-01-01", assigned_to: null, points: 10, category_id: null },

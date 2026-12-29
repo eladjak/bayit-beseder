@@ -15,6 +15,7 @@ import {
   Users,
   Home,
   QrCode,
+  RefreshCw,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -42,6 +43,7 @@ export function InvitePartner() {
   const [inviteData, setInviteData] = useState<InviteData | null>(null);
   const [partnerInfo, setPartnerInfo] = useState<PartnerInfo | null>(null);
   const [loading, setLoading] = useState(false);
+  const [rotating, setRotating] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
@@ -83,6 +85,30 @@ export function InvitePartner() {
       setLoading(false);
     }
   }, [user]);
+
+  // Replace invite code (owner-only) so old links stop working immediately
+  const handleRotateCode = useCallback(async () => {
+    if (!user || rotating) return;
+    setRotating(true);
+    try {
+      const res = await fetch("/api/invite/rotate", { method: "POST" });
+      if (!res.ok) {
+        toast.error(t("invite.errorRotating"));
+        return;
+      }
+      const data = (await res.json()) as { inviteCode: string; link: string };
+      setInviteData((prev) =>
+        prev
+          ? { ...prev, inviteCode: data.inviteCode, link: data.link }
+          : { inviteCode: data.inviteCode, link: data.link, householdName: "" }
+      );
+      toast.success(t("invite.codeRotated"));
+    } catch {
+      toast.error(t("invite.errorConnection"));
+    } finally {
+      setRotating(false);
+    }
+  }, [user, rotating, t]);
 
   // Auto-load invite for users already in a household
   useEffect(() => {
@@ -258,7 +284,7 @@ export function InvitePartner() {
                         className="overflow-hidden"
                       >
                         <div className="flex items-center gap-2">
-                          <code className="flex-1 bg-background border border-border rounded-lg px-3 py-2.5 text-base font-mono font-bold tracking-widest text-primary text-center">
+                          <code className="flex-1 bg-background border border-border rounded-lg px-3 py-2.5 text-xs font-mono font-bold tracking-wider text-primary text-center break-all" dir="ltr">
                             {inviteData.inviteCode}
                           </code>
                           <button
@@ -276,6 +302,17 @@ export function InvitePartner() {
                       </motion.div>
                     )}
                   </AnimatePresence>
+
+                  {/* Replace invite code */}
+                  <button
+                    type="button"
+                    onClick={handleRotateCode}
+                    disabled={rotating}
+                    className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs text-muted hover:text-foreground transition-colors disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${rotating ? "animate-spin" : ""}`} />
+                    {rotating ? t("invite.rotatingCode") : t("invite.rotateCode")}
+                  </button>
                 </motion.div>
               )}
 

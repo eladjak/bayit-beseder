@@ -435,24 +435,26 @@ export function MembersSection({ onInviteClick }: MembersSectionProps) {
   const executeRemove = useCallback(async () => {
     if (!confirmRemove || !profile?.household_id) return;
 
+    const target = confirmRemove;
     setConfirmRemove(null);
     try {
-      const supabase = createClient();
+      const res = await fetch(
+        `/api/household/members/${encodeURIComponent(target.id)}`,
+        { method: "DELETE" }
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        removed?: boolean;
+        error?: string;
+      };
 
-      const [{ error: memberError }, { error: profileError }] = await Promise.all([
-        supabase
-          .from("household_members")
-          .delete()
-          .eq("user_id", confirmRemove.id)
-          .eq("household_id", profile.household_id),
-        supabase
-          .from("profiles")
-          .update({ household_id: null })
-          .eq("id", confirmRemove.id),
-      ]);
-
-      if (memberError ?? profileError) {
-        toast.error(t("common.error"));
+      if (!res.ok || !data.removed) {
+        if (data.error === "cannot_remove_last_owner") {
+          toast.error(t("settings.members.lastOwner"));
+        } else if (data.error === "cannot_remove_self") {
+          toast.error(t("settings.members.cannotRemoveSelf"));
+        } else {
+          toast.error(t("common.error"));
+        }
         return;
       }
 
