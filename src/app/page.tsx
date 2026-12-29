@@ -337,7 +337,7 @@ export default function LandingPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border py-10 text-center text-xs text-muted bg-surface">
+      <footer className="border-t border-border py-10 text-center text-sm text-muted bg-surface">
         <div className="max-w-4xl mx-auto px-6">
           {/* Brand */}
           <h3 className="sr-only">בית בסדר: מידע וקישורים</h3>
@@ -352,22 +352,22 @@ export default function LandingPage() {
           </div>
 
           {/* Links grid */}
-          <nav aria-label="קישורי אתר" className="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-6 text-xs">
-            <Link rel="nofollow" href="/dashboard" className="text-primary-ink hover:underline">דשבורד</Link>
-            <Link href="/login" className="text-primary-ink hover:underline">התחברות</Link>
-            <Link rel="nofollow" href="/tasks" className="text-primary-ink hover:underline">משימות</Link>
-            <Link rel="nofollow" href="/shopping" className="text-primary-ink hover:underline">קניות</Link>
-            <Link rel="nofollow" href="/weekly" className="text-primary-ink hover:underline">שבועי</Link>
-            <Link rel="nofollow" href="/stats" className="text-primary-ink hover:underline">סטטיסטיקות</Link>
-            <Link href="/blog" className="text-primary-ink hover:underline">בלוג</Link>
+          <nav aria-label="קישורי אתר" className="flex flex-wrap justify-center gap-x-6 gap-y-0 mb-2 text-sm">
+            <Link rel="nofollow" href="/dashboard" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">דשבורד</Link>
+            <Link href="/login" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">התחברות</Link>
+            <Link rel="nofollow" href="/tasks" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">משימות</Link>
+            <Link rel="nofollow" href="/shopping" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">קניות</Link>
+            <Link rel="nofollow" href="/weekly" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">שבועי</Link>
+            <Link rel="nofollow" href="/stats" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">סטטיסטיקות</Link>
+            <Link href="/blog" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">בלוג</Link>
           </nav>
 
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 mb-6 text-xs">
-            <Link href="/about" className="text-muted hover:text-foreground hover:underline">אודות</Link>
-            <Link href="/privacy" className="text-muted hover:text-foreground hover:underline">מדיניות פרטיות</Link>
-            <Link href="/terms" className="text-muted hover:text-foreground hover:underline">תנאי שימוש</Link>
-            <Link href="/contact" className="text-muted hover:text-foreground hover:underline">צור קשר</Link>
-            <Link href="/blog" className="text-muted hover:text-foreground hover:underline">טיפים לניהול הבית</Link>
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-0 mb-2 text-sm">
+            <Link href="/about" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">אודות</Link>
+            <Link href="/privacy" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">מדיניות פרטיות</Link>
+            <Link href="/terms" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">תנאי שימוש</Link>
+            <Link href="/contact" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">צור קשר</Link>
+            <Link href="/blog" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">טיפים לניהול הבית</Link>
           </div>
 
           <p className="text-muted">בית בסדר © 2026, נבנה באהבה בישראל 🇮🇱</p>
