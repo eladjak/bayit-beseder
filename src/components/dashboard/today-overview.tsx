@@ -280,7 +280,7 @@ export function TodayOverview({ tasks, onToggle, onClaim, onClearCompleted, curr
                           color: task.points >= 20 ? "#EF4444" : task.points >= 10 ? "#F59E0B" : "#22C55E",
                         }}
                       >
-                        {task.points} {t("difficulty.points")?.replace("{n}", "") || "pts"}
+                        {t("difficulty.points").replace("{n}", String(task.points))}
                       </span>
                     )}
                     {task.estimated_minutes > 0 && <span className="text-[10px] text-muted flex items-center gap-0.5">

@@ -7,7 +7,6 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import { isRecurring } from "@/lib/task-flags";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { CategoryIcon } from "@/components/tasks/category-icon";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -54,7 +53,6 @@ import {
   Trophy,
   Sliders,
   LogOut,
-  Settings,
 } from "lucide-react";
 import Link from "next/link";
 import { usePWAInstall } from "@/hooks/usePWAInstall";
@@ -456,10 +454,9 @@ function SettingsPageV1() {
 
   return (
     <div className="space-y-4 bg-background min-h-dvh" dir="rtl">
-      {/* Header with gradient */}
-      <div data-joy-restore="settings" className="joy-surface joy-surface-peach flex items-center justify-center gap-4 rounded-b-[2rem] px-4 pt-6 pb-5">
-        <CategoryIcon categoryKey="general" size="lg" />
-        <h1 className="flex items-center gap-2 text-xl font-bold text-foreground tracking-tight"><Settings className="h-5 w-5" aria-hidden="true" />{t("settings.title")}</h1>
+      {/* Same calm header as the other screens */}
+      <div data-joy-restore="settings" className="px-4 pt-6 pb-3">
+        <h1 className="text-[28px] leading-tight font-bold text-foreground tracking-tight">{t("settings.title")}</h1>
       </div>
 
       <div className="px-4 space-y-4">

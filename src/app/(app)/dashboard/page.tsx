@@ -1,5 +1,6 @@
 "use client";
 
+import { remainingTasksLabel } from "@/lib/remaining-tasks-label";
 import { useNewUi } from "@/hooks/useNewUi";
 import { TodayV2 } from "@/screens/today/TodayV2";
 
@@ -477,7 +478,7 @@ function DashboardPageV1() {
           <h2 className="text-lg font-bold">{locale === "en" ? "Your next step" : "הצעד הבא שלך"}</h2>
           {!tasksLoading && !tasksError && <p className="mb-4 mt-1 text-sm text-muted">{remainingTasks.length ? (locale === "en" ? "The most recently added open task in your household list." : "המשימה הפתוחה שנוספה לאחרונה לרשימת הבית.") : (locale === "en" ? "Add a task whenever you are ready." : "אפשר להוסיף משימה כשתרצו.")}</p>}
           {tasksLoading ? <TaskListSkeleton count={1} /> : tasksError ? <div role="alert"><p>{locale === "en" ? "We could not load your tasks. Check your connection and try again." : "לא הצלחנו לטעון את המשימות. כדאי לבדוק את החיבור ולנסות שוב."}</p><button type="button" onClick={() => refetchTasks()} className="min-h-11 font-semibold text-primary">{locale === "en" ? "Try again" : "ניסיון נוסף"}</button></div> : remainingTasks.length ? <TodayOverview tasks={remainingTasks.slice(0, 1)} onToggle={handleToggle} single /> : <div data-joy-restore="empty" className="flex items-center gap-4 rounded-xl bg-surface p-4"><Image src="/illustrations/empty-tasks.jpg" alt="" width={88} height={88} className="h-20 w-20 shrink-0 rounded-xl object-cover" /><p className="text-muted">{locale === "en" ? "There are no open tasks in the list right now." : "אין כרגע משימות פתוחות ברשימה."}</p></div>}
-          {!tasksLoading && !tasksError && <Link href="/tasks" className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary">{locale === "en" ? `${remainingTasks.length} tasks remaining · All tasks →` : `${remainingTasks.length} משימות נותרו · לכל המשימות ←`}</Link>}
+          {!tasksLoading && !tasksError && <Link href="/tasks" className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary">{remainingTasksLabel(remainingTasks.length, locale)} · {locale === "en" ? "All tasks →" : "לכל המשימות ←"}</Link>}
         </section>
         <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/meals" className="joy-surface joy-surface-peach rounded-2xl p-5 hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-primary"><Image src="/illustrations/weekly-plan.jpg" alt="" width={64} height={64} className="float-end ms-3 h-16 w-16 rounded-xl object-cover" /><h2 className="text-lg font-bold">{locale === "en" ? "What are we eating?" : "מה אוכלים?"}</h2><p className="mt-2 text-sm text-muted">{locale === "en" ? "Meal planning and ideas in one place." : "תכנון הארוחות והרעיונות של הבית במקום אחד."}</p><span className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary">{locale === "en" ? "Meal plan →" : "לתוכנית הארוחות ←"}</span></Link>
