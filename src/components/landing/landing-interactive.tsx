@@ -126,7 +126,7 @@ export function PulsingCtaButton() {
         aria-hidden="true"
       />
       <Link
-        href="/login"
+        href="/first-week"
         className="relative px-8 py-3.5 bg-white text-indigo-700 font-bold rounded-2xl text-lg shadow-xl hover:shadow-2xl transition-all hover:scale-105 active:scale-95"
       >
         🚀 התחילו בחינם
@@ -237,7 +237,7 @@ export function FloatingCta() {
           className="fixed inset-x-0 bottom-6 z-50 mx-auto hidden w-fit md:block"
         >
           <Link
-            href="/login"
+            href="/first-week"
             className="flex items-center gap-2 px-7 py-3.5 rounded-full text-white font-bold text-base shadow-2xl hover:shadow-primary/40 transition-all hover:scale-105 active:scale-95"
             style={{
               background:

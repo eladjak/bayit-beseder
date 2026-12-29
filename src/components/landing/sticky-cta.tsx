@@ -43,7 +43,7 @@ export function StickyCta() {
         >
           <div className="px-4 py-3 flex items-center gap-3">
             <Link
-              href="/login"
+              href="/first-week"
               className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-white font-bold text-base shadow-lg active:scale-95 transition-transform"
               style={{
                 background:
