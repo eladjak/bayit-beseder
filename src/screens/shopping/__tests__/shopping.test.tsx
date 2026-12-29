@@ -31,3 +31,12 @@ it('keeps V1 when off and switches null to true to false safely', async () => { 
 it('renders a repeated category name only once', () => { const categories = [{ name: 'ירקות' }, { name: 'ירקות' }]; const items = [item('4', 'עגבניות')]; const { result } = renderHook(() => useShoppingModel(items, categories)); expect(result.current.groups.filter(group => group.name === 'ירקות')).toHaveLength(1); });
 
 it('commits a pending deletion after five seconds or when leaving the page', () => { vi.useFakeTimers(); const first = render(<ShoppingV2 />); fireEvent.click(screen.getByLabelText('מחיקת חלב', {selector:'summary'})); fireEvent.click(screen.getByRole('button', {name:'מחיקת חלב'})); expect(mocks.remove).not.toHaveBeenCalled(); vi.advanceTimersByTime(5000); expect(mocks.remove).toHaveBeenCalledWith('1'); first.unmount(); mocks.remove.mockClear(); const second = render(<ShoppingV2 />); fireEvent.click(screen.getByLabelText('מחיקת לחם', {selector:'summary'})); fireEvent.click(screen.getByRole('button', {name:'מחיקת לחם'})); second.unmount(); expect(mocks.remove).toHaveBeenCalledWith('2'); vi.useRealTimers(); });
+
+it('shows only one שונות group for a single item even with duplicate or padded שונות categories', () => {
+  const categories = [{ name: 'שונות' }, { name: 'שונות ' }, { name: 'שונות' }];
+  const items = [item('9', 'פריט לא מזוהה')];
+  const { result } = renderHook(() => useShoppingModel(items, categories));
+  expect(result.current.groups).toHaveLength(1);
+  expect(result.current.groups[0].name).toBe('שונות');
+  expect(result.current.groups[0].items).toHaveLength(1);
+});
