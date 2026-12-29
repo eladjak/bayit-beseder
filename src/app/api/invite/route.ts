@@ -1,29 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomBytes } from "crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/database";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { requireConsent } from "@/lib/privacy/consent-server";
+import {
+  extractFirstName,
+  generateInviteCode,
+  isInviteExpired,
+  isLegacyInviteCode,
+  isMissingColumnError,
+  nextInviteExpiryIso,
+  rotateHouseholdInviteCode,
+} from "@/lib/invite-code";
 
 // 10 requests per minute for household creation / retrieval.
 const postLimiter = rateLimit({ windowMs: 60_000, max: 10 });
 
-/**
- * Generates a cryptographically-secure random 8-character uppercase hex invite code.
- * A5: Uses crypto.randomBytes instead of Math.random() to prevent predictable codes.
- */
-function generateInviteCode(): string {
-  return randomBytes(4).toString("hex").toUpperCase();
-}
+// Strict unauthenticated lookup limits: 10/min per IP + 120/min globally.
+const getIpLimiter = rateLimit({ windowMs: 60_000, max: 10 });
+const getGlobalLimiter = rateLimit({ windowMs: 60_000, max: 120 });
 
 /**
  * POST /api/invite
  * Creates or retrieves the household for the current user.
- * Returns the invite code and a shareable link.
+ * Returns a 128-bit unguessable invite code and a shareable link.
  */
 export async function POST(request: NextRequest) {
-  // A6: Rate limiting — prevent spam household creation.
   const rateLimitResult = await postLimiter.check(getClientIp(request));
   if (!rateLimitResult.success) {
     return NextResponse.json(
@@ -49,7 +52,6 @@ export async function POST(request: NextRequest) {
     if (consentGuard) return consentGuard;
   }
 
-  // Fetch the user's profile to check for an existing household
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("id, display_name, household_id")
@@ -60,62 +62,89 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
 
-  // If the user already has a household, return its invite code
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !supabaseServiceKey) {
+    return NextResponse.json({ error: "Server not configured" }, { status: 500 });
+  }
+  const serviceClient = createServiceClient<Database>(supabaseUrl, supabaseServiceKey);
+
+  // If the user already has a household, return its invite code (rotating if expired)
   if (profile.household_id) {
-    const { data: household, error: householdError } = await supabase
+    let { data: household, error: householdError } = await serviceClient
       .from("households")
-      .select("id, name, invite_code")
+      .select("id, name, invite_code, invite_code_expires_at" as "id, name, invite_code")
       .eq("id", profile.household_id)
       .single();
 
+    if (householdError && isMissingColumnError(householdError.message)) {
+      ({ data: household, error: householdError } = await serviceClient
+        .from("households")
+        .select("id, name, invite_code")
+        .eq("id", profile.household_id)
+        .single());
+    }
+
     if (householdError || !household) {
-      return NextResponse.json(
-        { error: "Household not found" },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Household not found" }, { status: 404 });
+    }
+
+    let activeCode = household.invite_code;
+    let expiresAt =
+      (household as unknown as { invite_code_expires_at?: string | null }).invite_code_expires_at ??
+      null;
+
+    if (isInviteExpired(expiresAt)) {
+      const rotated = await rotateHouseholdInviteCode(serviceClient, household.id);
+      if (!rotated.error) {
+        activeCode = rotated.inviteCode;
+        expiresAt = rotated.expiresAt;
+      }
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.bayitbeseder.com";
     return NextResponse.json({
-      inviteCode: household.invite_code,
-      link: `${baseUrl}/invite/${household.invite_code}`,
+      inviteCode: activeCode,
+      link: `${baseUrl}/invite/${activeCode}`,
       householdId: household.id,
       householdName: household.name,
+      expiresAt,
     });
   }
 
-  // Use service role client to bypass RLS for household creation
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !supabaseServiceKey) {
-    return NextResponse.json({ error: "Server not configured" }, { status: 500 });
-  }
-
-  const serviceClient = createServiceClient<Database>(supabaseUrl, supabaseServiceKey);
-
-  // Create a new household for the user
+  // Create a new household for the user with a 128-bit invite code
   const inviteCode = generateInviteCode();
+  const now = new Date();
+  const expiresAt = nextInviteExpiryIso(now);
   const householdName = `הבית של ${profile.display_name ?? "משתמש"}`;
 
-  const { data: newHousehold, error: createError } = await serviceClient
+  let { data: newHousehold, error: createError } = await serviceClient
     .from("households")
     .insert({
       name: householdName,
       invite_code: inviteCode,
-    })
+      invite_code_rotated_at: now.toISOString(),
+      invite_code_expires_at: expiresAt,
+    } as never)
     .select("id, name, invite_code")
     .single();
 
-  if (createError || !newHousehold) {
-    console.error("[invite] Failed to create household:", createError);
-    return NextResponse.json(
-      { error: "Failed to create household" },
-      { status: 500 }
-    );
+  if (createError && isMissingColumnError(createError.message)) {
+    ({ data: newHousehold, error: createError } = await serviceClient
+      .from("households")
+      .insert({
+        name: householdName,
+        invite_code: inviteCode,
+      })
+      .select("id, name, invite_code")
+      .single());
   }
 
-  // Add user as owner in household_members
+  if (createError || !newHousehold) {
+    console.error("[invite] Failed to create household:", createError);
+    return NextResponse.json({ error: "Failed to create household" }, { status: 500 });
+  }
+
   const { error: memberError } = await serviceClient
     .from("household_members")
     .insert({
@@ -128,7 +157,6 @@ export async function POST(request: NextRequest) {
     console.error("[invite] Failed to add household member:", memberError);
   }
 
-  // Update the user's profile with the new household_id
   const { error: updateError } = await serviceClient
     .from("profiles")
     .update({ household_id: newHousehold.id })
@@ -136,10 +164,7 @@ export async function POST(request: NextRequest) {
 
   if (updateError) {
     console.error("[invite] Failed to update profile household:", updateError);
-    return NextResponse.json(
-      { error: "Failed to link household to profile" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to link household to profile" }, { status: 500 });
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://www.bayitbeseder.com";
@@ -148,67 +173,115 @@ export async function POST(request: NextRequest) {
     link: `${baseUrl}/invite/${newHousehold.invite_code}`,
     householdId: newHousehold.id,
     householdName: newHousehold.name,
+    expiresAt,
   });
 }
 
 /**
  * GET /api/invite?code=XXXXXXXX
- * Validates an invite code and returns household info.
+ * Unauthenticated invite validation: strictly rate-limited per IP and globally,
+ * and returns ONLY what the invited person needs to recognise the home
+ * (household name + inviter's first name; never householdId or full name).
  */
 export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
-
-  if (!code) {
-    return NextResponse.json({ error: "Missing code parameter" }, { status: 400 });
+  const ip = getClientIp(request);
+  const ipRl = await getIpLimiter.check(`invite-get:${ip}`);
+  if (!ipRl.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(Math.ceil(ipRl.reset / 1000)) },
+      }
+    );
+  }
+  const globalRl = await getGlobalLimiter.check("global:invite-lookup");
+  if (!globalRl.success) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(Math.ceil(globalRl.reset / 1000)) },
+      }
+    );
   }
 
-  // Invite validation must work for NOT-yet-logged-in visitors (the invitee opens
-  // the link before signing up). RLS on `households` requires auth.uid() IS NOT NULL,
-  // so the anon client would 404 a valid code. The invite code is a secret bearer
-  // token — look it up with the service-role client and return only minimal info.
+  const { searchParams } = new URL(request.url);
+  const rawCode = searchParams.get("code")?.trim();
+
+  if (!rawCode) {
+    return NextResponse.json({ error: "Missing code parameter" }, { status: 400 });
+  }
+  const normalizedCode = rawCode.toUpperCase();
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
   if (!supabaseUrl || !supabaseServiceKey) {
     return NextResponse.json({ error: "Server not configured" }, { status: 500 });
   }
 
   const supabase = createServiceClient<Database>(supabaseUrl, supabaseServiceKey);
 
-  const { data: household, error } = await supabase
+  let { data: household, error } = await supabase
     .from("households")
-    .select("id, name, invite_code")
-    .eq("invite_code", code.toUpperCase())
-    .single();
+    .select("id, name, invite_code_expires_at" as "id, name")
+    .eq("invite_code", normalizedCode)
+    .maybeSingle();
 
-  if (error || !household) {
-    return NextResponse.json({ error: "Invalid invite code" }, { status: 404 });
+  if (error && isMissingColumnError(error.message)) {
+    ({ data: household, error } = await supabase
+      .from("households")
+      .select("id, name")
+      .eq("invite_code", normalizedCode)
+      .maybeSingle());
   }
 
-  // Get owner profile info
+  if (error || !household) {
+    if (isLegacyInviteCode(normalizedCode)) {
+      return NextResponse.json(
+        { valid: false, reason: "replaced_or_expired", error: "Invite link expired or replaced" },
+        { status: 410 }
+      );
+    }
+    return NextResponse.json(
+      { valid: false, reason: "invalid", error: "Invalid invite code" },
+      { status: 404 }
+    );
+  }
+
+  const expiresAt =
+    (household as unknown as { invite_code_expires_at?: string | null }).invite_code_expires_at ??
+    null;
+
+  if (isInviteExpired(expiresAt)) {
+    return NextResponse.json(
+      { valid: false, reason: "expired", error: "Invite link expired" },
+      { status: 410 }
+    );
+  }
+
+  // Return only the owner's first name so the invited person recognises who invited them.
   const { data: ownerMember } = await supabase
     .from("household_members")
-    .select("user_id, role")
+    .select("user_id")
     .eq("household_id", household.id)
     .eq("role", "owner")
-    .single();
+    .limit(1)
+    .maybeSingle();
 
-  let ownerName: string | null = null;
+  let inviterFirstName: string | null = null;
   if (ownerMember) {
     const { data: ownerProfile } = await supabase
       .from("profiles")
       .select("display_name")
       .eq("id", ownerMember.user_id)
-      .single();
-    ownerName = ownerProfile?.display_name ?? null;
+      .maybeSingle();
+    inviterFirstName = extractFirstName(ownerProfile?.display_name);
   }
 
   return NextResponse.json({
     valid: true,
-    householdId: household.id,
     householdName: household.name,
-    inviteCode: household.invite_code,
-    ownerName,
+    inviterFirstName,
   });
 }

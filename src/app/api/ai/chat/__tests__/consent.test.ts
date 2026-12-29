@@ -31,7 +31,7 @@ vi.mock("@supabase/ssr", () => ({
         in: () => b,
         order: () => b,
         limit: () => b,
-        maybeSingle: () => (table === "privacy_consents" ? lookup() : Promise.resolve({ data: null, error: null })),
+        maybeSingle: () => (table === "privacy_consents" ? lookup() : table === "household_members" ? Promise.resolve({ data: { household_id: "hh-a" }, error: null }) : Promise.resolve({ data: null, error: null })),
         then: (res: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(res),
       };
       return b;

@@ -8,7 +8,7 @@ import {
   type GoogleTokens,
   type CalendarEvent,
 } from "@/lib/google-calendar";
-import type { Json } from "@/lib/types/database";
+import { clearCalendarTokens, getCalendarTokens, saveCalendarTokens, updateCalendarId } from "@/lib/calendar-tokens";
 import type { ClientCalendarEvent } from "@/lib/types/calendar";
 import { requireConsent } from "@/lib/privacy/consent-server";
 
@@ -99,23 +99,11 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Load profile + tokens
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("google_calendar_tokens, google_calendar_id")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile) {
+  // Load tokens from the server-only store
+  const { tokens, calendarId: storedCalendarId } = await getCalendarTokens(user.id);
+  if (!tokens) {
     return NextResponse.json({ connected: false, events: [] });
   }
-
-  const rawTokens = profile.google_calendar_tokens;
-  if (!rawTokens) {
-    return NextResponse.json({ connected: false, events: [] });
-  }
-
-  const tokens = rawTokens as unknown as GoogleTokens;
 
   // Validate / refresh access token
   let accessToken: string;
@@ -127,10 +115,7 @@ export async function GET(request: NextRequest) {
 
     // If refresh fails, the tokens are likely revoked — clear them so the UI
     // shows the "disconnected" state instead of a perpetual error.
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: null, google_calendar_id: null })
-      .eq("id", user.id);
+    await clearCalendarTokens(user.id);
 
     return NextResponse.json(
       { connected: false, events: [], error: "הרשאות Google Calendar פגו. יש להתחבר מחדש." },
@@ -140,21 +125,15 @@ export async function GET(request: NextRequest) {
 
   // Persist refreshed tokens if changed
   if (updatedTokens.access_token !== tokens.access_token) {
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: updatedTokens as unknown as Json })
-      .eq("id", user.id);
+    await saveCalendarTokens(user.id, updatedTokens);
   }
 
   // Resolve calendar ID
-  let calendarId = (profile.google_calendar_id as string | null) ?? null;
+  let calendarId = storedCalendarId;
   if (!calendarId) {
     try {
       calendarId = await getPrimaryCalendarId(accessToken);
-      await supabase
-        .from("profiles")
-        .update({ google_calendar_id: calendarId })
-        .eq("id", user.id);
+      await updateCalendarId(user.id, calendarId);
     } catch (err) {
       return await handleCalendarError(supabase, user.id, err, "Failed to access Google Calendar");
     }
@@ -203,10 +182,7 @@ async function handleCalendarError(
   );
 
   if (isReconnectable) {
-    await supabase
-      .from("profiles")
-      .update({ google_calendar_tokens: null, google_calendar_id: null })
-      .eq("id", userId);
+    await clearCalendarTokens(userId);
 
     return NextResponse.json(
       { connected: false, events: [], error: "הרשאות Google Calendar פגו. יש להתחבר מחדש." },

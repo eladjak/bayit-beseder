@@ -209,15 +209,21 @@ function makePayload(opts: {
   };
 }
 
-function makeRequest(body: unknown, headers: Record<string, string> = {}) {
+function makeRequest(body: unknown, headers: Record<string, string | undefined> = {}) {
+  const merged: Record<string, string> = {
+    "content-type": "application/json",
+    "x-forwarded-for": nextIp(),
+  };
+  if (!("authorization" in headers) && process.env.WHATSAPP_WEBHOOK_TOKEN) {
+    merged.authorization = `Bearer ${process.env.WHATSAPP_WEBHOOK_TOKEN}`;
+  }
+  for (const [k, v] of Object.entries(headers)) {
+    if (v !== undefined) merged[k] = v;
+  }
   return new NextRequest("https://example.com/api/whatsapp/webhook", {
     method: "POST",
     body: JSON.stringify(body),
-    headers: {
-      "content-type": "application/json",
-      "x-forwarded-for": nextIp(),
-      ...headers,
-    },
+    headers: merged,
   });
 }
 
@@ -231,7 +237,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fake.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "fake-service-role-key";
   process.env.GREEN_API_INSTANCE_ID = "7100000001";
-  delete process.env.WHATSAPP_WEBHOOK_TOKEN;
+  process.env.WHATSAPP_WEBHOOK_TOKEN = "test-webhook-token";
 });
 
 afterEach(() => {
@@ -254,7 +260,7 @@ describe("POST /api/whatsapp/webhook — token auth", () => {
     process.env.WHATSAPP_WEBHOOK_TOKEN = "correct-token";
     useFakeSupabase({});
 
-    const res = await POST(makeRequest(makePayload({})));
+    const res = await POST(makeRequest(makePayload({}), { authorization: undefined }));
 
     expect(res.status).toBe(401);
     const json = await res.json();
@@ -289,16 +295,17 @@ describe("POST /api/whatsapp/webhook — token auth", () => {
     expect(sendWhatsAppMessage).toHaveBeenCalledTimes(1);
   });
 
-  it("(control) accepts the request unauthenticated when WHATSAPP_WEBHOOK_TOKEN is not set — documented fail-open", async () => {
-    // WHATSAPP_WEBHOOK_TOKEN deliberately left unset by beforeEach().
+  it("refuses with 503 when WHATSAPP_WEBHOOK_TOKEN is not set (fail-closed)", async () => {
+    delete process.env.WHATSAPP_WEBHOOK_TOKEN;
     useFakeSupabase({
       profilesByPhone: { "972501234567": { id: "user-1", household_id: HOUSEHOLD_A } },
       tasksByHousehold: { [HOUSEHOLD_A]: [{ id: "task-1", title: "שטיפת כלים", status: "pending" }] },
     });
 
-    const res = await POST(makeRequest(makePayload({ text: "1" })));
+    const res = await POST(makeRequest(makePayload({ text: "1" }), { authorization: undefined }));
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(503);
+    expect(sendWhatsAppMessage).not.toHaveBeenCalled();
   });
 });
 
@@ -323,7 +330,7 @@ describe("POST /api/whatsapp/webhook — idempotency (Green API idMessage)", () 
     const second = await POST(makeRequest(payload));
     expect(second.status).toBe(200);
     const secondJson = await second.json();
-    expect(secondJson.duplicate).toBe(true);
+    expect(secondJson).toEqual({ ok: true });
 
     // The state-changing write must only have happened once.
     const updateCalls = fake.calls.filter((c) => c.table === "tasks" && c.op === "update");
@@ -452,7 +459,7 @@ describe("POST /api/whatsapp/webhook — household boundary", () => {
 
     expect(res.status).toBe(200);
     const json = await res.json();
-    expect(json.message).toBe("no tasks today");
+    expect(json).toEqual({ ok: true });
 
     // No update ever touched household B's task.
     const update = fake.calls.find((c) => c.table === "tasks" && c.op === "update");
@@ -471,7 +478,7 @@ describe("POST /api/whatsapp/webhook — privacy gate", () => {
     });
     const res = await POST(makeRequest(makePayload({ text: "1" }), { authorization: "Bearer correct-token" }));
     expect(res.status).toBe(200);
-    expect((await res.json()).message).toBe("consent required");
+    expect(await res.json()).toEqual({ ok: true });
     expect(sendWhatsAppMessage).not.toHaveBeenCalled();
     expect(fake.calls.some((c) => c.table === "tasks")).toBe(false);
   });

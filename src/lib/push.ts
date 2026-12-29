@@ -1,25 +1,30 @@
 import webpush from "web-push";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
 
 // ============================================
 // Web Push notification sender (server-side)
 // ============================================
 
-// VAPID keys must be set in environment
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY ?? "";
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT ?? "mailto:bayit-beseder@example.com";
+function getVapidConfig() {
+  return {
+    publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "",
+    privateKey: process.env.VAPID_PRIVATE_KEY ?? "",
+    subject: process.env.VAPID_SUBJECT ?? "mailto:bayit-beseder@example.com",
+  };
+}
 
 /**
  * Configure web-push with VAPID credentials.
  * Call this before sending any push notification.
  */
 function ensureVapidConfigured(): boolean {
-  if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+  const { publicKey, privateKey, subject } = getVapidConfig();
+  if (!publicKey || !privateKey) {
     console.warn("[push] VAPID keys not configured");
     return false;
   }
 
-  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+  webpush.setVapidDetails(subject, publicKey, privateKey);
   return true;
 }
 
@@ -49,11 +54,22 @@ export interface PushPayload {
 /**
  * Send a push notification to a single subscription.
  * Returns true on success, false on failure (including expired subscriptions).
+ *
+ * Security invariants:
+ * - Re-validates the endpoint against the HTTPS push-service allowlist before
+ *   sending (defense in depth against pre-existing DB rows).
+ * - web-push uses Node's `https.request`, which never follows HTTP redirects;
+ *   any 3xx status is explicitly rejected without following `Location`.
  */
 export async function sendPushNotification(
   subscription: PushSubscriptionData,
   payload: PushPayload
 ): Promise<{ success: boolean; expired?: boolean }> {
+  if (!isAllowedPushEndpoint(subscription?.endpoint)) {
+    console.warn("[push] Refused send to disallowed push endpoint");
+    return { success: false };
+  }
+
   if (!ensureVapidConfigured()) {
     return { success: false };
   }
@@ -74,7 +90,7 @@ export async function sendPushNotification(
         keys: subscription.keys,
       },
       pushPayload,
-      { TTL: 60 * 60 } // 1 hour TTL
+      { TTL: 60 * 60, timeout: 10_000 } // 1 hour TTL, 10s socket timeout; https.request never follows redirects
     );
     return { success: true };
   } catch (error: unknown) {
@@ -82,6 +98,10 @@ export async function sendPushNotification(
     // 410 Gone or 404 = subscription expired/invalid
     if (statusCode === 410 || statusCode === 404) {
       return { success: false, expired: true };
+    }
+    if (typeof statusCode === "number" && statusCode >= 300 && statusCode < 400) {
+      console.warn(`[push] Refused redirect status ${statusCode} from push service`);
+      return { success: false };
     }
     console.error("[push] Failed to send:", error);
     return { success: false };
@@ -134,5 +154,5 @@ export async function sendPushToAll(
  * Get the public VAPID key for client-side subscription.
  */
 export function getVapidPublicKey(): string {
-  return VAPID_PUBLIC_KEY;
+  return getVapidConfig().publicKey;
 }
