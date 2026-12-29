@@ -27,6 +27,8 @@ function ServiceWorkerUpdateToastV1() {
       toast(t("common.newVersionAvailable"), {
         duration: Infinity,
         id: "sw-update",
+        position: "bottom-center",
+        style: { marginBottom: "calc(4.5rem + env(safe-area-inset-bottom, 0px))" },
         action: {
           label: t("common.refresh"),
           onClick: () => window.location.reload(),

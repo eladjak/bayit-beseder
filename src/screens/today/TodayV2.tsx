@@ -17,6 +17,7 @@ import { useShoppingList } from '@/hooks/useShoppingList';
 import { useTranslation } from '@/hooks/useTranslation';
 import { useCopy } from '@/hooks/useCopy';
 import { isRecurring } from '@/lib/task-flags';
+import { getFirstName } from '@/lib/greeting';
 import type { TaskRow } from '@/lib/types/database';
 import copy from '@/lib/i18n/fragments/today';
 import { chooseNextTask, isQuietTime } from './useTodayModel';
@@ -90,7 +91,7 @@ export function TodayV2() {
   if (profileError || home.status === 'error' || tasks.error || completions.loadError) return <div className={base}><Notice tone="error" action={retryButton}>{c('error')}</Notice></div>;
   if (!profile?.household_id || home.status === 'no-household') return <div className={`${base} items-center text-center`}><div className="max-w-60"><Illustration id="stateNoHousehold" sizes="240px" decorative priority/></div><h1 className="text-2xl font-bold">{c('noHome')}</h1><Button href="/settings">{c('setup')}</Button></div>;
   return <div className={base}>
-  <header className="flex items-center gap-4"><div className="min-w-0 flex-1"><p className="text-bb-sm font-semibold text-bb-primary">{dateText}</p><h1 className="text-3xl font-bold">{c(greeting, { name: profile.name.split(' ')[0] })}</h1><p className="mt-1 text-bb-ink-2">{home.household.name}</p></div>{!done && <div className="w-24 shrink-0 sm:w-36"><Illustration id="mascotHome" sizes="(max-width: 640px) 96px, 144px" decorative priority/></div>}</header>
+  <header className="flex items-center gap-4"><div className="min-w-0 flex-1"><p className="text-bb-sm font-semibold text-bb-primary">{dateText}</p><h1 className="text-3xl font-bold">{getFirstName(profile.name) ? c(greeting, { name: getFirstName(profile.name) }) : c(greeting, { name: '' }).replace(/,\s*$/, '')}</h1><p className="mt-1 text-bb-ink-2">{home.household.name}</p></div>{!done && <div className="w-24 shrink-0 sm:w-36"><Illustration id="mascotHome" sizes="(max-width: 640px) 96px, 144px" decorative priority/></div>}</header>
   {done ? <section className="grid items-center gap-5 rounded-bb-lg bg-bb-mint-50 p-5 sm:grid-cols-2"><DayDone date={today}/>{!isQuietTime(new Date()) && <div className="motion-reduce:hidden"><Illustration id="tasksDone" sizes="(max-width: 640px) 90vw, 480px" decorative priority/></div>}</section>
    : shown.length ? <TodayList tasks={shown} today={today} names={names} rooms={categoryMap} pending={pending} confirmed={confirmed} failed={failed} onComplete={complete}/>
    : <section className="flex items-center gap-4 rounded-bb-lg bg-bb-honey-50 p-5"><div className="min-w-0 flex-1"><p className="font-semibold">{c('empty')}</p><Link href="/tasks" className="inline-flex min-h-11 items-center font-semibold text-bb-primary underline focus-visible:outline-2">{c('addTask')}</Link></div><div className="w-24 shrink-0"><Illustration id="emptyTasks" sizes="96px" decorative/></div></section>}
