@@ -162,7 +162,7 @@ export function SocialProofSection() {
           transition={{ duration: 0.5 }}
           className="text-xs font-semibold tracking-widest text-primary-ink uppercase mb-3"
         >
-          בית בסדר במספרים
+          מה מקבלים
         </motion.p>
         <motion.h2
           initial={{ opacity: 0, y: -8 }}
@@ -204,16 +204,6 @@ export function SocialProofSection() {
             </motion.div>
           ))}
         </div>
-
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
-          className="text-xs text-muted/60 mt-6"
-        >
-          * נתונים מתעדכנים מדי שבוע
-        </motion.p>
       </div>
     </section>
   );
@@ -243,8 +233,8 @@ export function FloatingCta() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", stiffness: 320, damping: 28 }}
-          className="fixed bottom-6 left-1/2 z-50"
-          style={{ transform: "translateX(-50%)" }}
+          // Phones have their own bar (StickyCta). Centred without a transform: framer-motion owns that one.
+          className="fixed inset-x-0 bottom-6 z-50 mx-auto hidden w-fit md:block"
         >
           <Link
             href="/login"

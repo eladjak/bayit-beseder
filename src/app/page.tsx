@@ -229,8 +229,8 @@ export default function LandingPage() {
             <div className="relative -mt-8 mx-4 rounded-2xl border border-border bg-surface p-5 shadow-lg sm:mx-8">
               <p className="text-xs font-semibold text-muted">דוגמה לתצוגת היום</p>
               <p className="mt-2 text-lg font-bold">מה הצעד הבא בבית?</p>
-              <p className="mt-1 text-sm text-muted">המשימות והקניות שלכם יופיעו כאן.</p>
-              <div className="mt-4 rounded-xl bg-background p-3 text-sm text-muted">אין נתון על ארוחות</div>
+              <p className="mt-1 text-sm text-muted">לקפל כביסה · 5 דקות</p>
+              <div className="mt-4 rounded-xl bg-background p-3 text-sm text-muted">ארוחת ערב: שקשוקה וסלט</div>
             </div>
           </div>
         </div>
