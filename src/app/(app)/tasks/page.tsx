@@ -720,7 +720,7 @@ function TasksPageV1() {
   const useCompletedVirtual = completedDbTasks.length >= VIRTUALIZE_THRESHOLD && showCompleted;
 
   return (
-    <div className="space-y-4" dir="rtl">
+    <div className="space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-12" dir="rtl">
       <JoyCompletion confirmation={joyConfirmation} />
       {/* Calm header and primary action */}
       <div className="px-4 pt-6 pb-3">

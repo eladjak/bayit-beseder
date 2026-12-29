@@ -52,6 +52,7 @@ import { useHousehold, normalizeHouseholdCity } from "@/hooks/useHousehold";
 import { OfflineIndicator } from "@/components/offline-indicator";
 import { pushAssistantReaction } from "@/lib/assistant-reactions";
 import { ilToday } from "@/lib/il-date";
+import { formatGreetingWithName } from "@/lib/greeting";
 import { runStarterSeed, type StarterTask } from "@/lib/first-run-seed";
 
 function getHebrewDate(locale: "he" | "en"): string {
@@ -93,13 +94,13 @@ function pickSubtitle(arr: string[]): string {
   return arr[new Date().getDate() % arr.length];
 }
 
-function getTimeGreeting(name: string): { greeting: string; subtitle: string } {
+function getTimeGreeting(name?: string | null): { greeting: string; subtitle: string } {
   const hour = new Date().getHours();
-  if (hour < 6) return { greeting: `לילה טוב, ${name}`, subtitle: pickSubtitle(NIGHT_SUBTITLES) };
-  if (hour < 12) return { greeting: `בוקר טוב, ${name}!`, subtitle: pickSubtitle(MORNING_SUBTITLES) };
-  if (hour < 17) return { greeting: `צהריים טובים, ${name}`, subtitle: pickSubtitle(AFTERNOON_SUBTITLES) };
-  if (hour < 21) return { greeting: `ערב טוב, ${name}`, subtitle: pickSubtitle(EVENING_SUBTITLES) };
-  return { greeting: `לילה טוב, ${name}`, subtitle: pickSubtitle(NIGHT_SUBTITLES) };
+  if (hour < 6) return { greeting: formatGreetingWithName("לילה טוב", name), subtitle: pickSubtitle(NIGHT_SUBTITLES) };
+  if (hour < 12) return { greeting: formatGreetingWithName("בוקר טוב", name, "!"), subtitle: pickSubtitle(MORNING_SUBTITLES) };
+  if (hour < 17) return { greeting: formatGreetingWithName("צהריים טובים", name), subtitle: pickSubtitle(AFTERNOON_SUBTITLES) };
+  if (hour < 21) return { greeting: formatGreetingWithName("ערב טוב", name), subtitle: pickSubtitle(EVENING_SUBTITLES) };
+  return { greeting: formatGreetingWithName("לילה טוב", name), subtitle: pickSubtitle(NIGHT_SUBTITLES) };
 }
 
 function DashboardPageV1() {
@@ -288,8 +289,7 @@ function DashboardPageV1() {
   const target = emergencyMode ? 50 : 80;
 
   const streakCount = profile?.streak ?? 0;
-  const displayName = profile?.name ?? "שלום";
-  const { greeting } = getTimeGreeting(displayName);
+  const { greeting } = getTimeGreeting(profile?.name);
   const remainingTasks = tasks.filter(task => !task.completed);
 
   const handleToggle = useCallback(async (taskId: string) => {
@@ -466,7 +466,7 @@ function DashboardPageV1() {
       <header data-joy-restore="today" className="flex items-center justify-between gap-4 px-4 pt-6 sm:px-6">
         <div>
         <p className="text-sm font-semibold text-primary">{getHebrewDate(locale)}</p>
-        <h1 className="mt-2 text-3xl font-bold">{locale === "en" ? `Hello, ${displayName}` : greeting}</h1>
+        <h1 className="mt-2 text-3xl font-bold">{locale === "en" ? formatGreetingWithName("Hello", profile?.name) : greeting}</h1>
         <p className="mt-2 text-muted">{locale === "en" ? "A little each day makes home nicer." : "קצת בכל יום, יותר נעים בבית."}</p>
         </div>
         <Image src="/illustrations/mascot-home.jpg" alt="" width={96} height={96} className="h-20 w-20 shrink-0 rounded-2xl object-cover sm:h-24 sm:w-24" />

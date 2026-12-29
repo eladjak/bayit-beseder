@@ -23,6 +23,7 @@ import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useTranslation } from "@/hooks/useTranslation";
+import { ONBOARDING_DONE_EVENT } from "@/hooks/useFirstVisit";
 import { useAssistantVisibility } from "@/hooks/useAssistantVisibility";
 
 // Lazy-load the AI chat components to keep the initial bundle lean
@@ -184,7 +185,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
       <PWAInstallBanner />
       <ServiceWorkerRegistrar />
       <ServiceWorkerUpdateToast />
-      <main id="main-content" className="mx-auto max-w-lg pb-28 sm:max-w-xl lg:max-w-4xl lg:pb-12">
+      <main id="main-content" className="mx-auto max-w-lg pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:max-w-xl lg:max-w-4xl lg:pb-12">
       {/* Alopik v2 #3: Adult-toned onboarding wizard (once per user, re-trigger from settings) */}
       <OnboardingWizard
         open={isDashboard && onboardingOpen && !setupWizardVisible}
@@ -192,12 +193,14 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
           setOnboardingOpen(false);
           if (typeof window !== "undefined") {
             localStorage.setItem("bayit-onboarding-done-v1", "1");
+            window.dispatchEvent(new Event(ONBOARDING_DONE_EVENT));
           }
         }}
         onComplete={() => {
           setOnboardingOpen(false);
           if (typeof window !== "undefined") {
             localStorage.setItem("bayit-onboarding-done-v1", "1");
+            window.dispatchEvent(new Event(ONBOARDING_DONE_EVENT));
           }
         }}
       />
