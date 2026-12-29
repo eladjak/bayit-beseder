@@ -110,7 +110,7 @@ function ActionChips({
     >
       <button
         onClick={onNextTip}
-        className="text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-foreground hover:bg-primary/5 hover:border-primary/30 transition-colors active:scale-95"
+        className="min-h-11 text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-foreground hover:bg-primary/5 hover:border-primary/30 transition-colors active:scale-95"
         aria-label={nextTipLabel}
       >
         {nextTipText}
@@ -118,7 +118,7 @@ function ActionChips({
       {showWhy && (
         <button
           onClick={onWhy}
-          className="text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-foreground hover:bg-primary/5 hover:border-primary/30 transition-colors active:scale-95"
+          className="min-h-11 text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-foreground hover:bg-primary/5 hover:border-primary/30 transition-colors active:scale-95"
           aria-label={whyLabel}
         >
           {whyText}
@@ -127,7 +127,7 @@ function ActionChips({
       {showThanks && (
         <button
           onClick={onThanks}
-          className="text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-muted hover:bg-surface/80 transition-colors active:scale-95"
+          className="min-h-11 text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-muted hover:bg-surface/80 transition-colors active:scale-95"
           aria-label={thanksLabel}
         >
           {thanksText}
@@ -329,7 +329,7 @@ export function CoachingTips({ completedCount, totalCount }: CoachingTipsProps) 
                 setTipIndex((prev) => (prev + 1) % pool.length);
                 setView("tip");
               }}
-              className="text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-foreground hover:bg-primary/5 hover:border-primary/30 transition-colors active:scale-95"
+              className="min-h-11 text-xs px-3 py-1.5 rounded-full bg-surface border border-border text-foreground hover:bg-primary/5 hover:border-primary/30 transition-colors active:scale-95"
             >
               {t("coaching.nextTip")}
             </button>
