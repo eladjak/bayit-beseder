@@ -19,3 +19,8 @@ export function isQuietTime(date: Date): boolean {
   const day = get('weekday');
   return minutes < 7 * 60 || minutes >= 22 * 60 || day === 'Sat' || (day === 'Fri' && minutes >= 15 * 60 + 30);
 }
+
+/** Whole days between a due date and today. Negative means late. Both are civil dates, so UTC noon is safe. */
+export function daysUntil(date: string, today: string): number {
+  return Math.round((Date.parse(`${date.slice(0, 10)}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
+}

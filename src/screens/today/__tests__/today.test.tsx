@@ -101,6 +101,6 @@ suite('meal read', () => {
 
 it('shows offline guidance instead of household data when disconnected', () => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
-  try { render(<TodayV2/>); expect(screen.getByRole('alert').textContent).toBe('offline'); }
+  try { render(<TodayV2/>); expect(screen.getByRole('alert').textContent).toContain('offline'); expect(screen.getByRole('button', { name: 'retry' })).toBeTruthy(); expect(screen.queryByText('Laundry')).toBeNull(); }
   finally { Reflect.deleteProperty(navigator, 'onLine'); }
 });

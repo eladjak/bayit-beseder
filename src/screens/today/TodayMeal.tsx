@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useSupabase } from '@/components/SupabaseProvider';
 import { useCopy } from '@/hooks/useCopy';
+import { Illustration } from '@/components/v2/Illustration';
 import copy from '@/lib/i18n/fragments/today';
 
 export function TodayMeal({ householdId, today }: { householdId: string; today: string }) {
@@ -21,5 +22,5 @@ export function TodayMeal({ householdId, today }: { householdId: string; today: 
     } catch { setState({ loading: false, name: null, error: true }); }
   }, [supabase, householdId, today]);
   useEffect(() => { void load(); }, [load]);
-  return <section className="rounded-bb-md bg-bb-card p-5"><h2 className="text-lg font-bold">{c('meal')}</h2><p className="mt-2 text-bb-ink-2">{state.loading ? c('loading') : state.error ? c('mealError') : state.name ?? c('noMeal')}</p>{state.error ? <button className="min-h-11 text-bb-primary underline focus-visible:outline-2" onClick={load}>{c('retry')}</button> : <Link className="inline-flex min-h-11 items-center text-bb-primary underline focus-visible:outline-2" href="/meals">{c('planMeal')}</Link>}</section>;
+  return <section className="flex items-start gap-4 rounded-bb-lg bg-bb-peach-50 p-5"><div className="min-w-0 flex-1"><h2 className="text-lg font-bold">{c('meal')}</h2><p className="mt-2 text-bb-ink-2">{state.loading ? c('loading') : state.error ? c('mealError') : state.name ?? c('noMeal')}</p>{state.error ? <button className="min-h-11 text-bb-primary underline focus-visible:outline-2" onClick={load}>{c('retry')}</button> : <Link className="inline-flex min-h-11 items-center text-bb-primary underline focus-visible:outline-2" href="/meals">{c(state.name ? 'openMeals' : 'planMeal')}</Link>}</div><div className="w-20 shrink-0"><Illustration id="stateMealsEmpty" sizes="80px" decorative /></div></section>;
 }
