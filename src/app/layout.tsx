@@ -85,7 +85,7 @@ export const metadata: Metadata = {
     apple: "/icons/apple-touch-icon.png",
   },
   openGraph: {
-    title: "בית בסדר — ניהול הבית ביחד, בכיף",
+    title: "בית בסדר: ניהול הבית ביחד, בכיף",
     description:
       "אפליקציה חינמית בעברית לניהול הבית לזוגות, משפחות ושותפים. משימות עם גיימיפיקציה, תכנון שבועי חכם, רשימת קניות משותפת ופרסים!",
     url: "https://www.bayitbeseder.com",
@@ -103,7 +103,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "בית בסדר — ניהול הבית ביחד, בכיף",
+    title: "בית בסדר: ניהול הבית ביחד, בכיף",
     description:
       "אפליקציה חינמית בעברית לניהול הבית לזוגות, משפחות ושותפים. משימות עם גיימיפיקציה, תכנון שבועי חכם, רשימת קניות משותפת ופרסים!",
     images: ["https://www.bayitbeseder.com/og-image.jpg"],
