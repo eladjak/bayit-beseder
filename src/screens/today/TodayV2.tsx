@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/v2/index-a';
 import { Notice, Skeleton } from '@/components/v2/index-b';
 import { FirstMinute } from '@/screens/first-minute/FirstMinute';
 import { Illustration } from '@/components/v2/Illustration';
+import { useSupabase } from '@/components/SupabaseProvider';
 import { useProfile } from '@/hooks/useProfile';
 import { useHousehold } from '@/hooks/useHousehold';
 import { useHouseholdMembers } from '@/hooks/useHouseholdMembers';
@@ -24,7 +25,13 @@ import { TodayList } from './TodayList';
 import { DayDone } from './DayDone';
 import { PartnerTrace } from './PartnerTrace';
 
+function watchConnection(onChange: () => void) {
+ window.addEventListener('online', onChange); window.addEventListener('offline', onChange);
+ return () => { window.removeEventListener('online', onChange); window.removeEventListener('offline', onChange); };
+}
+
 export function TodayV2() {
+ const online = useSyncExternalStore(watchConnection, () => navigator.onLine, () => true);
  const { c } = useCopy(copy); const { locale } = useTranslation();
  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
  const { profile, loading: profileLoading, error: profileError, refetch: refetchProfile } = useProfile();
@@ -56,33 +63,40 @@ export function TodayV2() {
  const base = 'mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 text-bb-ink';
 
  // A new family has no tasks yet: open the first minute once and keep it mounted while its own steps add tasks.
+ // An empty list is not proof (useTasks answers with one when its own profile read failed), so the home is asked directly.
+ const supabase = useSupabase();
  const [firstRun, setFirstRun] = useState(false);
- const homeReady = !profileLoading && !!profile?.household_id && !tasks.loading && !tasks.error;
- const taskCount = tasks.tasks.length;
+ const householdId = profile?.household_id ?? null;
+ const looksEmpty = online && !profileLoading && home.status === 'ready' && !tasks.loading && !tasks.error && tasks.tasks.length === 0;
  useEffect(() => {
-  if (!homeReady) return;
-  try {
-   const done = !!localStorage.getItem('bayit-beseder-onboarding-done');
-   // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage is only readable after mount
-   if ((taskCount === 0 && !done) || (done && localStorage.getItem('bayit-first-minute-invite'))) setFirstRun(true);
-  } catch { /* storage blocked: the empty day still explains what to do */ }
- }, [homeReady, taskCount]);
+  if (!householdId) return;
+  let active = true;
+  void (async () => {
+   try {
+    if (localStorage.getItem('bayit-beseder-onboarding-done')) { if (localStorage.getItem('bayit-first-minute-invite') && active) setFirstRun(true); return; }
+    if (!looksEmpty) return;
+    const { data, error } = await supabase.from('tasks').select('id').eq('household_id', householdId).limit(1);
+    if (active && !error && data?.length === 0) setFirstRun(true);
+   } catch { /* storage or network blocked: the empty day still explains what to do */ }
+  })();
+  return () => { active = false; };
+ }, [householdId, looksEmpty, supabase]);
 
  const retryButton = <Button variant="quiet" onClick={retry}>{c('retry')}</Button>;
  const count = shopping.items.filter(item => !item.checked).length;
  function body(): ReactNode {
-  if (profileLoading || home.loading || tasks.loading || completions.loading) return <main className={base} aria-busy="true"><Skeleton variant="lines" lines={2} label={c('loading')}/><Skeleton variant="card" label={c('next')}/><Skeleton variant="card" label={c('meal')}/><Skeleton variant="card" label={c('shopping')}/></main>;
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return <main className={base}><Notice tone="error" action={retryButton}>{c('offline')}</Notice></main>;
-  if (profileError || home.status === 'error' || tasks.error || completions.error) return <main className={base}><Notice tone="error" action={retryButton}>{c('error')}</Notice></main>;
-  if (!profile?.household_id || home.status === 'no-household') return <main className={`${base} items-center text-center`}><div className="max-w-60"><Illustration id="stateNoHousehold" sizes="240px" decorative priority/></div><h1 className="text-2xl font-bold">{c('noHome')}</h1><Button href="/settings">{c('setup')}</Button></main>;
-  return <main className={base}>
+  if (profileLoading || home.loading || tasks.loading || completions.loading) return <div className={base} aria-busy="true"><Skeleton variant="lines" lines={2} label={c('loading')}/><Skeleton variant="card" label={c('next')}/><Skeleton variant="card" label={c('meal')}/><Skeleton variant="card" label={c('shopping')}/></div>;
+  if (!online) return <div className={base}><Notice tone="error" action={retryButton}>{c('offline')}</Notice></div>;
+  if (profileError || home.status === 'error' || tasks.error || completions.loadError) return <div className={base}><Notice tone="error" action={retryButton}>{c('error')}</Notice></div>;
+  if (!profile?.household_id || home.status === 'no-household') return <div className={`${base} items-center text-center`}><div className="max-w-60"><Illustration id="stateNoHousehold" sizes="240px" decorative priority/></div><h1 className="text-2xl font-bold">{c('noHome')}</h1><Button href="/settings">{c('setup')}</Button></div>;
+  return <div className={base}>
   <header className="flex items-center gap-4"><div className="min-w-0 flex-1"><p className="text-bb-sm font-semibold text-bb-primary">{dateText}</p><h1 className="text-3xl font-bold">{c(greeting, { name: profile.name.split(' ')[0] })}</h1><p className="mt-1 text-bb-ink-2">{home.household.name}</p></div>{!done && <div className="w-24 shrink-0 sm:w-36"><Illustration id="mascotHome" sizes="(max-width: 640px) 96px, 144px" decorative priority/></div>}</header>
   {done ? <section className="grid items-center gap-5 rounded-bb-lg bg-bb-mint-50 p-5 sm:grid-cols-2"><DayDone date={today}/>{!isQuietTime(new Date()) && <div className="motion-reduce:hidden"><Illustration id="tasksDone" sizes="(max-width: 640px) 90vw, 480px" decorative priority/></div>}</section>
    : shown.length ? <TodayList tasks={shown} today={today} names={names} rooms={categoryMap} pending={pending} confirmed={confirmed} failed={failed} onComplete={complete}/>
    : <section className="flex items-center gap-4 rounded-bb-lg bg-bb-honey-50 p-5"><div className="min-w-0 flex-1"><p className="font-semibold">{c('empty')}</p><Link href="/tasks" className="inline-flex min-h-11 items-center font-semibold text-bb-primary underline focus-visible:outline-2">{c('addTask')}</Link></div><div className="w-24 shrink-0"><Illustration id="emptyTasks" sizes="96px" decorative/></div></section>}
   <div className="grid gap-5 sm:grid-cols-2"><TodayMeal householdId={profile.household_id} today={today}/><section className="flex items-start gap-4 rounded-bb-lg bg-bb-mint-50 p-5"><div className="min-w-0 flex-1"><h2 className="text-lg font-bold">{c('shopping')}</h2><p className="mt-2 text-bb-ink-2">{shopping.loading ? c('loading') : shopping.loadError || shopping.storage !== 'server' ? c('shoppingError') : count === 1 ? c('shoppingOne') : count ? c('shoppingCount', { count }) : c('shoppingEmpty')}</p><Link href="/shopping" className="inline-flex min-h-11 items-center text-bb-primary underline focus-visible:outline-2">{c('openShopping')}</Link></div><div className="w-20 shrink-0"><Illustration id="emptyShopping" sizes="80px" decorative/></div></section></div>
   <PartnerTrace name={partner?.name} task={lastTask?.title} completedAt={latest?.completed_at}/>
-  </main>;
+  </div>;
  }
  return <>{firstRun && <FirstMinute onContinue={() => { void tasks.refetch(); void completions.refetch(); }}/>}{body()}</>;
 }
