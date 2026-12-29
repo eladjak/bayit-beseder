@@ -27,7 +27,7 @@ describe("GET /api/meals/plan", () => {
     expect(res.status).toBe(401);
   });
 
-  it("generates and returns 7 days, persisting the missing ones", async () => {
+  it("returns an empty week without persisting when the household has not planned any meals", async () => {
     const { GET } = await import("../plan/route");
     const res = await GET(
       new Request("http://x/api/meals/plan?weekStart=2026-09-27") as never
@@ -35,8 +35,23 @@ describe("GET /api/meals/plan", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.weekStart).toBe("2026-09-27");
+    expect(body.days).toHaveLength(0);
+    expect(mock.__inserted.meal_plan ?? []).toHaveLength(0);
+  });
+
+  it("POST generates and persists 7 days when the household explicitly builds a plan", async () => {
+    const { POST } = await import("../plan/route");
+    const res = await POST(
+      new Request("http://x/api/meals/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weekStart: "2026-09-27", force: false }),
+      }) as never
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.weekStart).toBe("2026-09-27");
     expect(body.days).toHaveLength(7);
-    // All 7 newly-generated days should have been persisted.
     expect(mock.__inserted.meal_plan).toHaveLength(7);
   });
 

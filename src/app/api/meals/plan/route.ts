@@ -84,7 +84,8 @@ export async function POST(request: NextRequest) {
       supabase,
       session.householdId,
       weekStartDate,
-      parsed.data.force
+      parsed.data.force,
+      { generateIfEmpty: true }
     );
     return NextResponse.json({ weekStart, days }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {

@@ -50,6 +50,7 @@ import { TaskListSkeleton } from "@/components/skeleton";
 import { useTasks } from "@/hooks/useTasks";
 import { isRecurring, isTaskOverdue } from "@/lib/task-flags";
 import { TaskCompleteMark } from "@/components/tasks/task-complete-mark";
+import { CategoryIcon } from "@/components/tasks/category-icon";
 import { useCompletions } from "@/hooks/useCompletions";
 import { useProfile } from "@/hooks/useProfile";
 import { useCategories } from "@/hooks/useCategories";
@@ -1109,7 +1110,7 @@ function TasksPageV1() {
                         >
                           <TaskCompleteMark active={celebratingId === task.id} />
                         </motion.button>
-                        <Image data-joy-restore="category" src={CATEGORY_ILLUSTRATIONS[CATEGORY_NAME_TO_KEY[display.label] ?? task.categoryKey] ?? CATEGORY_ILLUSTRATIONS.general} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                        <CategoryIcon categoryKey={CATEGORY_NAME_TO_KEY[display.label] ?? task.categoryKey} size="sm" />
                         <div className="flex-1 min-w-[120px]">
                           <p className={`text-base font-semibold leading-snug ${
                             task.isOverdue ? "text-red-700 dark:text-red-400" : "text-foreground"
@@ -1242,7 +1243,7 @@ function TasksPageV1() {
                     >
                       <TaskCompleteMark active={celebratingId === task.id} />
                     </motion.button>
-                    <Image data-joy-restore="category" src={CATEGORY_ILLUSTRATIONS[CATEGORY_NAME_TO_KEY[display.label] ?? task.categoryKey] ?? CATEGORY_ILLUSTRATIONS.general} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                    <CategoryIcon categoryKey={CATEGORY_NAME_TO_KEY[display.label] ?? task.categoryKey} size="sm" />
                         <div className="flex-1 min-w-[120px]">
                       <p className={`text-base font-semibold leading-snug ${
                         task.isOverdue ? "text-red-700 dark:text-red-400" : "text-foreground"
@@ -1400,7 +1401,7 @@ function TasksPageV1() {
                       </motion.div>
                     )}
                   </motion.button>
-                  <Image data-joy-restore="category" src={CATEGORY_ILLUSTRATIONS[task.category] ?? CATEGORY_ILLUSTRATIONS.general} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                  <CategoryIcon categoryKey={task.category} size="sm" />
                         <div className="flex-1 min-w-[120px]">
                     <p
                       className={`text-base font-semibold ${

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Clock, Trash2, RefreshCw } from "lucide-react";
-import { CATEGORY_ILLUSTRATIONS } from "@/lib/categories";
+import { CategoryIcon } from "@/components/tasks/category-icon";
 import { getCategoryColor, getCategoryLabel } from "@/lib/seed-data";
 import { haptic } from "@/lib/haptics";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -104,7 +104,7 @@ export function TodayOverview({ tasks, onToggle, onClaim, onClearCompleted, curr
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface p-4">
         <div className="flex min-w-0 flex-1 basis-48 items-start gap-3">
-          <Image src={CATEGORY_ILLUSTRATIONS[task.category] ?? CATEGORY_ILLUSTRATIONS.general} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+          <CategoryIcon categoryKey={task.category} size="md" />
           <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] font-semibold">
             {task.title}
             <span className="mt-1 block text-sm font-normal text-muted">{getCategoryLabel(task.category)}</span>
