@@ -313,9 +313,21 @@ function MealsPageV1() {
       </details>
 
       {loading && !week && <div role="status" className="text-center text-muted py-8">טוענים את תוכנית הארוחות...</div>}
-      {!loading && !week && !error && <div className="rounded-2xl border border-border bg-surface p-6 text-center"><p className="font-semibold">עדיין אין תוכנית ארוחות</p><p className="mt-1 text-sm text-muted">אפשר ליצור תוכנית חדשה או להוסיף ארוחה משלכם.</p></div>}
+      {!loading && (!week || week.days.length === 0) && !error && (
+        <div className="rounded-2xl border border-border bg-surface p-6 text-center space-y-3">
+          <p className="font-semibold">עדיין אין תוכנית ארוחות</p>
+          <p className="text-sm text-muted">אפשר ליצור תוכנית חדשה לשבוע או להוסיף ארוחה משלכם.</p>
+          <button
+            type="button"
+            onClick={() => void regenerateWeek()}
+            className="min-h-11 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold active:scale-[0.98] transition-transform"
+          >
+            בנו תוכנית לשבוע
+          </button>
+        </div>
+      )}
 
-      {week && (
+      {week && week.days.length > 0 && (
         <div className="space-y-3">
           {week.days.map((day) => (
             <DayCard

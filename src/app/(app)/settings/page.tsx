@@ -7,6 +7,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import { isRecurring } from "@/lib/task-flags";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { CategoryIcon } from "@/components/tasks/category-icon";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
@@ -457,7 +458,7 @@ function SettingsPageV1() {
     <div className="space-y-4 bg-background min-h-dvh" dir="rtl">
       {/* Header with gradient */}
       <div data-joy-restore="settings" className="joy-surface joy-surface-peach flex items-center justify-center gap-4 rounded-b-[2rem] px-4 pt-6 pb-5">
-        <Image src="/illustrations/category-general.jpg" alt="" width={64} height={64} className="h-16 w-16 rounded-xl object-cover" />
+        <CategoryIcon categoryKey="general" size="lg" />
         <h1 className="flex items-center gap-2 text-xl font-bold text-foreground tracking-tight"><Settings className="h-5 w-5" aria-hidden="true" />{t("settings.title")}</h1>
       </div>
 

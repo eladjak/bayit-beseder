@@ -8,18 +8,21 @@ import type { MealPlanStatus } from "./types";
 
 /**
  * Load a household's week (meals + persisted plan), generating and
- * persisting any missing days. Shared by /api/meals/plan (session-scoped)
- * and /api/agent/prep (service-role) so both see identical behavior.
+ * persisting any missing days ONLY when the household has planned before
+ * (any week) or explicitly asks (`force` or
+ * `options.generateIfEmpty`). A brand-new home that has never planned or
+ * accepted a meal must not be silently assigned a week or told to defrost
+ * food it never chose.
  *
- * `force`: when true, every day that isn't already `cooked` is regenerated
- * (used by "regenerate the week"); when false, only genuinely missing days
- * are filled in (the normal "load, fill gaps" path).
+ * Shared by /api/meals/plan (session-scoped) and /api/agent/prep
+ * (service-role) so both see identical behavior.
  */
 export async function loadOrGenerateWeek(
   supabase: SupabaseClient<Database>,
   householdId: string,
   weekStartDate: Date,
-  force: boolean
+  force: boolean,
+  options?: { generateIfEmpty?: boolean }
 ): Promise<{ days: GeneratedMealDay[]; weekStart: string }> {
   await ensureHouseholdMealsSeeded(supabase, householdId);
 
@@ -41,6 +44,18 @@ export async function loadOrGenerateWeek(
     .gte("plan_date", weekStart)
     .lte("plan_date", weekEnd);
   if (planError) throw new Error(planError.message);
+
+  // A home that has planned before keeps getting each new week filled in.
+  // Only a home with no plan at all, ever, stays empty until it asks for one.
+  if (!force && !options?.generateIfEmpty && (existingRows ?? []).length === 0) {
+    const { data: anyPlan, error: anyPlanError } = await supabase
+      .from("meal_plan")
+      .select("plan_date")
+      .eq("household_id", householdId)
+      .limit(1);
+    if (anyPlanError) throw new Error(anyPlanError.message);
+    if ((anyPlan ?? []).length === 0) return { days: [], weekStart };
+  }
 
   const existingByDate: Record<string, { mealId: string | null; status: MealPlanStatus }> = {};
   for (const row of existingRows ?? []) {
