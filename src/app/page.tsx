@@ -301,7 +301,7 @@ export default function LandingPage() {
           חינם. בעברית. בלי הורדה. פשוט מתחילים.
         </p>
         <Link
-          href="/login"
+          href="/first-week"
           className="inline-block px-10 py-4 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl transition-all hover:scale-105 active:scale-95"
           style={{
             background: "linear-gradient(135deg, #4F46E5, #7C3AED, #9333EA)",

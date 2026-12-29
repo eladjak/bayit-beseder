@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { FloatingCta, SocialProofSection } from "../landing-interactive";
+import { FloatingCta, PulsingCtaButton, SocialProofSection } from "../landing-interactive";
 import { StickyCta } from "../sticky-cta";
 
 let leaveHero: () => void = () => {};
@@ -25,4 +25,11 @@ it("shows one start button per screen size once the top is scrolled away", () =>
 it("does not promise numbers that are updated weekly", () => {
   const { container } = render(<SocialProofSection />);
   expect(container.textContent).not.toMatch(/מתעדכנים|במספרים/);
+});
+
+it("leads every start button to the same place as the main one: the first week", () => {
+  render(<><div id="hero-section" /><FloatingCta /><StickyCta /><PulsingCtaButton /></>);
+  leaveHero();
+  const targets = screen.getAllByText(/התחילו בחינם/).map((node) => node.closest("a")!.getAttribute("href"));
+  expect(targets).toEqual(["/first-week", "/first-week", "/first-week"]);
 });
