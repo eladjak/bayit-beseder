@@ -40,7 +40,7 @@ const jsonLd = {
   name: "בית בסדר",
   alternateName: "Bayit Beseder",
   url: "https://www.bayitbeseder.com",
-  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים: חלוקת תורנויות, תכנון שבועי, רשימת קניות משותפת ונקודות על כל משימה",
+  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים: חלוקת תורנויות, תכנון שבועי, רשימת קניות משותפת ונקודות על משימות שסיימתם",
   applicationCategory: "LifestyleApplication",
   operatingSystem: "Web, Android, iOS",
   browserRequirements: "Requires JavaScript. Requires HTML5.",
@@ -105,7 +105,7 @@ const faqStructuredData = {
       name: "איך עובד שיתוף הבית עם הפרטנר/ית?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "אחרי ההרשמה שולחים הזמנה בוואטסאפ בלחיצה אחת. מרגע שהצטרפו, שניכם רואים אותו דבר ומיד: משימות, קניות ונקודות.",
+        text: "אחרי ההרשמה שולחים הזמנה בוואטסאפ בלחיצה אחת. אחרי שהצד השני מצטרף, שניכם רואים מיד את אותן משימות, קניות ונקודות.",
       },
     },
     {
@@ -174,7 +174,7 @@ const organizationLd = {
     height: 192,
   },
   image: "https://www.bayitbeseder.com/og-image.jpg",
-  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים: חלוקת תורנויות, תכנון שבועי ונקודות על כל משימה",
+  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים: חלוקת תורנויות, תכנון שבועי ונקודות על משימות שסיימתם",
   email: "contact@bayitbeseder.com",
   sameAs: [
     "https://www.bayitbeseder.com",
@@ -251,12 +251,12 @@ export default function LandingPage() {
 
         <div className="grid md:grid-cols-3 gap-5 overflow-x-clip py-2">
           {[
-            { icon: "✅", title: "משימות שכיף לסמן", desc: "על כל משימה שסיימתם מקבלים נקודות, ורואים כמה ימים ברצף הצלחתם.", image: "/illustrations/landing/features-gamification.png" },
+            { icon: "✅", title: "משימות שכיף לסמן", desc: "מקבלים נקודות על משימות שסיימתם, ושומרים על רצף.", image: "/illustrations/landing/features-gamification.png" },
             { icon: "📅", title: "שבוע שמסתדר מראש", desc: "המשימות מתחלקות על פני השבוע לפי החדרים, הימים והעומס.", image: "/illustrations/landing/features-planning.png" },
             { icon: "🛒", title: "רשימת קניות משותפת", desc: "מי שבבית מוסיף, מי שבסופר רואה מיד. הרשימה מסודרת לפי מחלקות.", image: "/illustrations/landing/features-shopping.png" },
             { icon: "🫓", title: "מצב פסח", desc: "רשימה מוכנה של 37 משימות ו-25 פריטים לקנייה, וספירה לאחור עד ליל הסדר." },
             { icon: "📱", title: "עובד מהטלפון", desc: "נפתח בדפדפן, בלי הורדה מהחנות. אפשר לשים סמל על המסך." },
-            { icon: "🏠", title: "אזורים בבית", desc: "כל חדר והיום שלו: מטבח ביום ראשון, סלון ביום שני.", image: "/illustrations/landing/features-tasks.png" },
+            { icon: "🏠", title: "אזורים בבית", desc: "אפשר לסדר לפי חדרים. למשל, מטבח ביום ראשון וסלון ביום שני.", image: "/illustrations/landing/features-tasks.png" },
           ].map((f, i) => (
             <AnimatedFeatureCard
               key={f.title}
