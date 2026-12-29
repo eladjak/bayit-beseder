@@ -9,6 +9,10 @@
  * Component while still deferring the heavy JS bundle (~120 KB framer-motion
  * + animation logic) out of the initial page load.
  *
+ * The text sections are rendered on the server too, so search engines and
+ * people on a slow phone get them; only the floating buttons and the chat are
+ * browser-only.
+ *
  * This is the correct Next.js App Router pattern for ssr:false dynamic imports.
  */
 
@@ -18,8 +22,7 @@ export const SocialProofSection = dynamic(
   () =>
     import("@/components/landing/landing-interactive").then((m) => ({
       default: m.SocialProofSection,
-    })),
-  { ssr: false }
+    }))
 );
 
 export const FloatingCta = dynamic(
@@ -34,16 +37,14 @@ export const AnimatedFeatureCard = dynamic(
   () =>
     import("@/components/landing/landing-interactive").then((m) => ({
       default: m.AnimatedFeatureCard,
-    })),
-  { ssr: false }
+    }))
 );
 
 export const AnimatedHowItWorksSection = dynamic(
   () =>
     import("@/components/landing/landing-interactive").then((m) => ({
       default: m.AnimatedHowItWorksSection,
-    })),
-  { ssr: false }
+    }))
 );
 
 export const PulsingCtaButton = dynamic(
