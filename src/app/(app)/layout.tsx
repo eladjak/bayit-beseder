@@ -7,7 +7,7 @@ import { usePetCollectionSync, useBackgroundCollectionSync } from "@/hooks/usePe
 import { registerKonamiListener } from "@/lib/easter-eggs";
 import { toast } from "sonner";
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BottomNav } from "@/components/bottom-nav";
 import { AuthGuard } from "@/components/AuthGuard";
 import { ConsentGuard } from "@/components/privacy/ConsentGuard";
@@ -80,6 +80,8 @@ const OnboardingWizard = dynamic(
 
 function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const isDashboard = (pathname ?? "").replace(/\/+$/, "") === "/dashboard";
   const { locale } = useTranslation();
   const [chatOpen, setChatOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -185,7 +187,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
       <main id="main-content" className="mx-auto max-w-lg pb-28 sm:max-w-xl lg:max-w-4xl lg:pb-12">
       {/* Alopik v2 #3: Adult-toned onboarding wizard (once per user, re-trigger from settings) */}
       <OnboardingWizard
-        open={onboardingOpen && !setupWizardVisible}
+        open={isDashboard && onboardingOpen && !setupWizardVisible}
         onClose={() => {
           setOnboardingOpen(false);
           if (typeof window !== "undefined") {

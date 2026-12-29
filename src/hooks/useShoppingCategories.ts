@@ -151,7 +151,12 @@ export function useShoppingCategories(): UseShoppingCategoriesReturn {
           { event: "*", schema: "public", table: "shopping_categories" },
           (payload) => {
             if (payload.eventType === "INSERT") {
-              setCategories((prev) => [...prev, payload.new as ShoppingCategoryRow].sort((a, b) => a.sort_order - b.sort_order));
+              const incoming = payload.new as ShoppingCategoryRow;
+              setCategories((prev) =>
+                prev.some((c) => c.id === incoming.id)
+                  ? prev
+                  : [...prev, incoming].sort((a, b) => a.sort_order - b.sort_order)
+              );
             } else if (payload.eventType === "UPDATE") {
               const updated = payload.new as ShoppingCategoryRow;
               setCategories((prev) =>

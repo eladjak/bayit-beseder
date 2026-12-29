@@ -105,4 +105,18 @@ describe("buildCategoryModel", () => {
     expect(custom.orderedNames.slice(0, 3)).toEqual(["משקאות", "ירקות", "שונות"].slice(0, 2).concat(custom.orderedNames[2]));
     expect(custom.orderedNames[0]).toBe("משקאות");
   });
+
+  it("deduplicates repeated or whitespace-padded 'שונות' rows so only one 'שונות' group exists", () => {
+    const dup = buildCategoryModel(["ירקות", "שונות", "שונות"].map((name, i) => ({ name, sort_order: i })));
+    expect(dup.orderedNames.filter((n) => n === "שונות")).toHaveLength(1);
+    expect(new Set(dup.orderedNames).size).toBe(dup.orderedNames.length);
+
+    const padded = buildCategoryModel([{ name: "שונות", sort_order: 0 }, { name: "שונות ", sort_order: 1 }]);
+    expect(padded.orderedNames.filter((n) => n.trim() === "שונות")).toHaveLength(1);
+
+    const doubledSeed = buildCategoryModel([...seed, ...seed].map((name, i) => ({ name, sort_order: i })));
+    expect(doubledSeed.orderedNames.filter((n) => n === "שונות")).toHaveLength(1);
+    expect(doubledSeed.orderedNames[doubledSeed.orderedNames.length - 1]).toBe("שונות");
+    expect(doubledSeed.orderedNames.indexOf("ירקות")).toBeLessThan(doubledSeed.orderedNames.indexOf("מאפים ודגנים"));
+  });
 });

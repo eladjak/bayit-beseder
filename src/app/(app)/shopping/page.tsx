@@ -200,6 +200,7 @@ function ShoppingPageV1() {
     const groups: { categoryName: string; items: ShoppingItem[] }[] = [];
     const placed = new Set<string>();
     for (const catName of orderedCategoryNames) {
+      if (placed.has(catName)) continue;
       const catItems = byCategory.get(catName);
       if (!catItems) continue;
       placed.add(catName);

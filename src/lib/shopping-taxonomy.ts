@@ -484,7 +484,14 @@ export interface CategoryModel {
 }
 
 export function buildCategoryModel(dbCategories: HouseholdCategoryLike[]): CategoryModel {
-  const dbNames = dbCategories.map((c) => c.name);
+  const dbNames: string[] = [];
+  const dbByName = new Map<string, HouseholdCategoryLike>();
+  for (const c of dbCategories) {
+    const name = c.name.trim();
+    if (!name || dbByName.has(name)) continue;
+    dbNames.push(name);
+    dbByName.set(name, { ...c, name });
+  }
   const dbSet = new Set(dbNames);
 
   // taxonomy id -> the household's own row name if it has one, else canonical
@@ -498,7 +505,6 @@ export function buildCategoryModel(dbCategories: HouseholdCategoryLike[]): Categ
 
   const taxByName = new Map<string, TaxonomyCategory>();
   for (const cat of TAXONOMY) for (const n of [cat.name, ...cat.aliases]) taxByName.set(n, cat);
-  const dbByName = new Map(dbCategories.map((c) => [c.name, c]));
 
   // Did the household reorder the default categories by hand?
   // Seeded default order was NOT walk order, so "untouched" means "equals the old seed order".
@@ -536,7 +542,8 @@ export function buildCategoryModel(dbCategories: HouseholdCategoryLike[]): Categ
   const sectionOf = (name: string): string => taxByName.get(name)?.section ?? "קטגוריות שלי";
   const displayNameFor = (id: string): string => displayById.get(id) ?? BY_ID.get(id)?.name ?? "שונות";
 
-  const knownNames = new Set(orderedNames);
+  const uniqueOrderedNames = [...new Set(orderedNames)];
+  const knownNames = new Set(uniqueOrderedNames);
   const resolveCategory = (title: string, stored: string | null | undefined): string => {
     const s = (stored ?? "").trim();
     if (s === MANUAL_MISC) return displayNameFor("misc");
@@ -547,5 +554,5 @@ export function buildCategoryModel(dbCategories: HouseholdCategoryLike[]): Categ
     return knownNames.has(s) ? s : displayNameFor("misc");
   };
 
-  return { orderedNames, iconOf, colorOf, sectionOf, resolveCategory, displayNameFor };
+  return { orderedNames: uniqueOrderedNames, iconOf, colorOf, sectionOf, resolveCategory, displayNameFor };
 }
