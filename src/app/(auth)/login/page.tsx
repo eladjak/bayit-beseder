@@ -50,6 +50,7 @@ function LoginContent() {
 
   const errorParam = searchParams.get("error");
   const resetDone = searchParams.get("reset") === "true";
+  const firstWeek = searchParams.get("next") === "/first-week";
 
   function getPostLoginRedirect(): string {
     if (typeof window !== "undefined") {
@@ -58,7 +59,7 @@ function LoginContent() {
         return `/invite/${pendingInvite}`;
       }
     }
-    return "/dashboard";
+    return firstWeek ? "/first-week" : "/dashboard";
   }
 
   async function handleEmailLogin(e: React.FormEvent) {
@@ -100,7 +101,7 @@ function LoginContent() {
         ? localStorage.getItem("bayit-pending-invite")
         : null;
     const result = await signInWithGoogle(
-      pendingInvite ? `/invite/${pendingInvite}` : undefined
+      pendingInvite ? `/invite/${pendingInvite}` : firstWeek ? "/first-week" : undefined
     );
     if (result.error) {
       toast.error(result.error);
@@ -413,7 +414,7 @@ function LoginContent() {
               <p className="text-sm text-muted text-center">
                 {t("auth.noAccount")}{" "}
                 <Link
-                  href="/register"
+                  href={firstWeek ? "/register?next=/first-week" : "/register"}
                   className="text-primary font-medium hover:underline"
                 >
                   {t("common.register")}
