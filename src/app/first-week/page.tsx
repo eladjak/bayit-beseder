@@ -7,21 +7,16 @@ import Link from "next/link";
 import { DAYS, DEFAULT_WEEK, RECIPES, shoppingList, swapMeal } from "@/lib/first-week/plan";
 import { comingSunday, weekDates } from "@/lib/meals/week";
 import { firstWeekEvent } from "@/lib/first-week/events";
-import { clearFirstWeekConfirmReturn } from "@/lib/first-week/resume";
+import {
+  FIRST_WEEK_DRAFT_KEY as KEY,
+  clearFirstWeekConfirmReturn,
+  isValidFirstWeekDraft,
+  type FirstWeekDraft as Draft,
+} from "@/lib/first-week/resume";
 
-type Draft = { week: number[]; servings: number; pantry: string[]; owner: string; weekStart: string };
-const KEY = "bayit-first-week-v1";
 const initial: Draft = { week: DEFAULT_WEEK, servings: 2, pantry: [], owner: "אני", weekStart: "" };
 const button = "min-h-12 rounded-xl bg-indigo-600 px-5 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
 const secondary = "min-h-11 rounded-xl border border-indigo-300 px-3 font-semibold text-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600";
-
-function validDraft(value: unknown): value is Draft {
-  if (!value || typeof value !== "object") return false;
-  const d = value as Draft;
-  const date = typeof d.weekStart === "string" ? new Date(`${d.weekStart}T12:00:00Z`) : new Date(NaN);
-  const validDate = !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === d.weekStart && date.getUTCDay() === 0;
-  return validDate && Array.isArray(d.week) && d.week.length === 7 && d.week.every(id => Number.isInteger(id) && id >= 0 && id < RECIPES.length) && Number.isInteger(d.servings) && d.servings >= 1 && d.servings <= 4 && Array.isArray(d.pantry) && d.pantry.every(x => typeof x === "string") && ["אני", "שותפות"].includes(d.owner);
-}
 
 export default function FirstWeekPage() {
   const newUi = useNewUi();
@@ -48,7 +43,7 @@ function FirstWeekPageV1() {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved: unknown = JSON.parse(raw);
-        if (!validDraft(saved)) throw new Error("invalid draft");
+        if (!isValidFirstWeekDraft(saved)) throw new Error("invalid draft");
         setDraft(saved);
         setStarted(true);
       }

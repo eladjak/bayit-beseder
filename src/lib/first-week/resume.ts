@@ -8,6 +8,14 @@ const MAX_FUTURE_SKEW_MS = 60 * 1000;
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
+export type FirstWeekDraft = {
+  week: number[];
+  servings: number;
+  pantry: string[];
+  owner: string;
+  weekStart: string;
+};
+
 function getBrowserStorage(): StorageLike | null {
   if (typeof window === "undefined") return null;
   try {
@@ -17,7 +25,7 @@ function getBrowserStorage(): StorageLike | null {
   }
 }
 
-export function isValidFirstWeekDraft(value: unknown): boolean {
+export function isValidFirstWeekDraft(value: unknown): value is FirstWeekDraft {
   if (!value || typeof value !== "object") return false;
   const d = value as Record<string, unknown>;
   const weekStart = d.weekStart;
