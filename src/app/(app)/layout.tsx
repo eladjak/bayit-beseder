@@ -82,7 +82,9 @@ const OnboardingWizard = dynamic(
 function AppLayoutInner({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const isDashboard = (pathname ?? "").replace(/\/+$/, "") === "/dashboard";
+  const normalizedPath = (pathname ?? "").replace(/\/+$/, "");
+  const isDashboard = normalizedPath === "/dashboard";
+  const isWeekly = normalizedPath === "/weekly";
   const { locale } = useTranslation();
   const [chatOpen, setChatOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -169,7 +171,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
         דלג לתוכן הראשי
       </a>
       {/* Global utility bar — bell + language toggle, sticky top bar inside content flow */}
-      <div className="sticky top-0 z-40 flex bg-background items-center gap-1.5 px-3 py-1.5 max-w-lg sm:max-w-xl lg:max-w-2xl mx-auto justify-end">
+      <div className={`sticky top-0 z-40 flex bg-background items-center gap-1.5 px-3 py-1.5 max-w-lg sm:max-w-xl mx-auto justify-end ${isWeekly ? "md:max-w-none xl:max-w-[1440px]" : "lg:max-w-2xl"}`}>
         <button type="button" onClick={() => setChatOpen(true)} className="min-h-11 rounded-xl px-3 text-sm font-semibold text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary">{locale === "en" ? "Ask the assistant" : "עזרה מהעוזר"}</button>
         <ActivePetBadge onClick={() => router.push("/settings#pets")} />
         <LanguageToggle />
@@ -185,7 +187,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
       <PWAInstallBanner />
       <ServiceWorkerRegistrar />
       <ServiceWorkerUpdateToast />
-      <main id="main-content" className="mx-auto max-w-lg pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:max-w-xl lg:max-w-4xl lg:pb-12">
+      <main id="main-content" className={`mx-auto max-w-lg pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:max-w-xl lg:pb-12 ${isWeekly ? "md:max-w-none xl:max-w-[1440px]" : "lg:max-w-4xl"}`}>
       {/* Alopik v2 #3: Adult-toned onboarding wizard (once per user, re-trigger from settings) */}
       <OnboardingWizard
         open={isDashboard && onboardingOpen && !setupWizardVisible}
