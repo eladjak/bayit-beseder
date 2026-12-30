@@ -426,7 +426,7 @@ function WeeklyPageV1() {
   const weekRange = getWeekRange(startOfWeek);
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="mx-auto max-w-4xl space-y-5" dir="rtl">
       <WeeklyHeader
         weekRange={weekRange}
         stats={stats}
