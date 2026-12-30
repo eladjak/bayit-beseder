@@ -108,7 +108,12 @@ for (const width of [375, 1440]) {
         url: new URL("/auth/v1/token?grant_type=password", requestURL.origin).href,
         postData: { email: "member@example.invalid", password: "fake-password" },
       });
-      return route.fulfill({ response });
+      const session = await response.json();
+      expect(response.ok()).toBe(true);
+      return route.fulfill({
+        response,
+        json: { ...session, user: { ...session.user, email_confirmed_at: new Date().toISOString() } },
+      });
     });
     await submitRegistration(page);
     await expect(page).toHaveURL(/\/invite\/ABCD1234$/);
