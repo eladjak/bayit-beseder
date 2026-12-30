@@ -24,6 +24,7 @@ export async function signUp(
   email: string,
   password: string,
   displayName: string,
+  options: { firstWeek?: boolean } = {},
 ): Promise<AuthResult<User>> {
   try {
     const supabase = createClient();
@@ -31,6 +32,9 @@ export async function signUp(
       email,
       password,
       options: {
+        ...(options.firstWeek ? {
+          emailRedirectTo: `${window.location.origin}/callback?next=${encodeURIComponent("/first-week")}`,
+        } : {}),
         // Consent is NOT written here: account metadata is user-controlled and cannot be
         // evidence. The record is created only by POST /api/privacy/consent after an explicit action.
         data: { full_name: displayName },

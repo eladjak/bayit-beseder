@@ -73,7 +73,7 @@ export function RegisterForm({ firstWeek = false }: { firstWeek?: boolean }) {
     }
 
     setLoading(true);
-    const result = await signUp(email, password, name);
+    const result = await signUp(email, password, name, { firstWeek });
     setLoading(false);
 
     if (result.error) {
