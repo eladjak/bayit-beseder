@@ -14,6 +14,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { signUp, signInWithGoogle } from "@/lib/auth";
+import { clearFirstWeekConfirmReturn, markFirstWeekConfirmReturn } from "@/lib/first-week/resume";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ConsentChecks, type ConsentChecksHandle, type ConsentErrors, type ConsentValues } from "@/components/privacy/ConsentChecks";
@@ -103,9 +104,15 @@ export function RegisterForm({ firstWeek = false }: { firstWeek?: boolean }) {
 
     // Check if email confirmation is needed
     if (result.data && !result.data.email_confirmed_at) {
+      if (firstWeek) {
+        markFirstWeekConfirmReturn();
+      } else {
+        clearFirstWeekConfirmReturn();
+      }
       toast.success("נרשמתם בהצלחה! בדקו את המייל לאימות החשבון.");
       router.push(loginPath);
     } else {
+      clearFirstWeekConfirmReturn();
       toast.success("נרשמתם בהצלחה!");
       router.push(firstWeek ? "/first-week" : "/dashboard");
     }

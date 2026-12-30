@@ -7,6 +7,7 @@ import Link from "next/link";
 import { DAYS, DEFAULT_WEEK, RECIPES, shoppingList, swapMeal } from "@/lib/first-week/plan";
 import { comingSunday, weekDates } from "@/lib/meals/week";
 import { firstWeekEvent } from "@/lib/first-week/events";
+import { clearFirstWeekConfirmReturn } from "@/lib/first-week/resume";
 
 type Draft = { week: number[]; servings: number; pantry: string[]; owner: string; weekStart: string };
 const KEY = "bayit-first-week-v1";
@@ -39,6 +40,7 @@ function FirstWeekPageV1() {
   const [started, setStarted] = useState(false);
   const [storage, setStorage] = useState<"loading" | "saved" | "error">("loading");
   useEffect(() => {
+    clearFirstWeekConfirmReturn();
     startedAt.current = Date.now();
     const weekStart = weekDates(comingSunday(new Date()))[0];
     setDraft({ ...initial, weekStart });

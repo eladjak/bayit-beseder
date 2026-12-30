@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DAYS, DEFAULT_WEEK, RECIPES, shoppingList, swapMeal } from "@/lib/first-week/plan";
 import { comingSunday, weekDates } from "@/lib/meals/week";
 import { firstWeekEvent } from "@/lib/first-week/events";
+import { clearFirstWeekConfirmReturn } from "@/lib/first-week/resume";
 import { useTranslation } from "@/hooks/useTranslation";
 import { publicCopy } from "@/lib/i18n/fragments/public";
 import { Illustration } from "@/components/v2/Illustration";
@@ -66,6 +67,7 @@ export function FirstWeekV2() {
   const [started, setStarted] = useState(false);
   const [storage, setStorage] = useState<"loading" | "saved" | "error">("loading");
   useEffect(() => {
+    clearFirstWeekConfirmReturn();
     startedAt.current = Date.now();
     const weekStart = weekDates(comingSunday(new Date()))[0];
     setDraft({ ...initial, weekStart });
