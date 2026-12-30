@@ -76,46 +76,48 @@ for (const width of [375, 1440]) {
     await page.screenshot({path: test.info().outputPath(`resumed-draft-${width}.png`)});
   });
 
-  test(`a previously opened invite wins after Google registration at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
-    await page.goto("/register?next=/first-week");
-    await page.evaluate(() => localStorage.setItem("bayit-pending-invite", "ABCD1234"));
-    await page.route("**/auth/v1/authorize*", (route) => route.fulfill({ body: "Synthetic provider" }));
-    const request = page.waitForRequest("**/auth/v1/authorize*");
-    await page.getByRole("button", { name: /Google|גוגל/ }).click();
-    const redirect = new URL(new URL((await request).url()).searchParams.get("redirect_to") ?? "");
-    expect(redirect.origin).toBe(fixtureOrigin);
-    expect(redirect.pathname).toBe("/callback");
-    expect(redirect.searchParams.get("next")).toBe("/invite/ABCD1234");
-  });
-
-  test(`a previously opened invite wins after confirmed email registration at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
-    await page.goto("/register?next=/first-week");
-    await page.evaluate(() => localStorage.setItem("bayit-pending-invite", "ABCD1234"));
-    await page.route("**/auth/v1/signup*", async (route) => {
-      if (route.request().method() === "OPTIONS") {
-        return route.fulfill({ status: 204, headers: {
-          "access-control-allow-origin": fixtureOrigin,
-          "access-control-allow-headers": "*",
-          "access-control-allow-methods": "POST, OPTIONS",
-        }});
-      }
-      const requestURL = new URL(route.request().url());
-      const redirect = new URL(requestURL.searchParams.get("redirect_to") ?? "");
+  for (const registerPath of ["/register", "/register?next=/first-week"]) {
+    test(`a previously opened invite wins after Google registration from ${registerPath} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      await page.goto(registerPath);
+      await page.evaluate(() => localStorage.setItem("bayit-pending-invite", "ABCD1234"));
+      await page.route("**/auth/v1/authorize*", (route) => route.fulfill({ body: "Synthetic provider" }));
+      const request = page.waitForRequest("**/auth/v1/authorize*");
+      await page.getByRole("button", { name: /Google|גוגל/ }).click();
+      const redirect = new URL(new URL((await request).url()).searchParams.get("redirect_to") ?? "");
+      expect(redirect.origin).toBe(fixtureOrigin);
+      expect(redirect.pathname).toBe("/callback");
       expect(redirect.searchParams.get("next")).toBe("/invite/ABCD1234");
-      const response = await route.fetch({
-        url: new URL("/auth/v1/token?grant_type=password", requestURL.origin).href,
-        postData: { email: "member@example.invalid", password: "fake-password" },
-      });
-      const session = await response.json();
-      expect(response.ok()).toBe(true);
-      return route.fulfill({
-        response,
-        json: { ...session, user: { ...session.user, email_confirmed_at: new Date().toISOString() } },
-      });
     });
-    await submitRegistration(page);
-    await expect(page).toHaveURL(/\/invite\/ABCD1234$/);
-  });
+
+    test(`a previously opened invite wins after confirmed email registration from ${registerPath} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      await page.goto(registerPath);
+      await page.evaluate(() => localStorage.setItem("bayit-pending-invite", "ABCD1234"));
+      await page.route("**/auth/v1/signup*", async (route) => {
+        if (route.request().method() === "OPTIONS") {
+          return route.fulfill({ status: 204, headers: {
+            "access-control-allow-origin": fixtureOrigin,
+            "access-control-allow-headers": "*",
+            "access-control-allow-methods": "POST, OPTIONS",
+          }});
+        }
+        const requestURL = new URL(route.request().url());
+        const redirect = new URL(requestURL.searchParams.get("redirect_to") ?? "");
+        expect(redirect.searchParams.get("next")).toBe("/invite/ABCD1234");
+        const response = await route.fetch({
+          url: new URL("/auth/v1/token?grant_type=password", requestURL.origin).href,
+          postData: { email: "member@example.invalid", password: "fake-password" },
+        });
+        const session = await response.json();
+        expect(response.ok()).toBe(true);
+        return route.fulfill({
+          response,
+          json: { ...session, user: { ...session.user, email_confirmed_at: new Date().toISOString() } },
+        });
+      });
+      await submitRegistration(page);
+      await expect(page).toHaveURL(/\/invite\/ABCD1234$/);
+    });
+  }
 }

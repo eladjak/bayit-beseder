@@ -31,6 +31,14 @@ describe("first-week email confirmation", () => {
     expect(new URL(options.emailRedirectTo).searchParams.get("next")).toBe("/first-week");
   });
 
+  it("preserves an existing invitation for registration without a first-week draft", async () => {
+    localStorage.setItem("bayit-pending-invite", "ABCD1234");
+    await signUp("parent@example.invalid", "synthetic-password", "משתמש בדיקה");
+
+    const [{ options }] = signUpWithProvider.mock.calls[0];
+    expect(new URL(options.emailRedirectTo).searchParams.get("next")).toBe("/invite/ABCD1234");
+  });
+
   it("uses the current site's callback and returns to the first-week draft", async () => {
     await signUp("parent@example.invalid", "synthetic-password", "משתמש בדיקה", { firstWeek: true });
 

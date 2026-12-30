@@ -29,12 +29,13 @@ export async function signUp(
 ): Promise<AuthResult<User>> {
   try {
     const supabase = createClient();
+    const next = getPendingInvitePath() ?? (options.firstWeek ? "/first-week" : null);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        ...(options.firstWeek ? {
-          emailRedirectTo: `${window.location.origin}/callback?next=${encodeURIComponent(getPendingInvitePath() ?? "/first-week")}`,
+        ...(next ? {
+          emailRedirectTo: `${window.location.origin}/callback?next=${encodeURIComponent(next)}`,
         } : {}),
         // Consent is NOT written here: account metadata is user-controlled and cannot be
         // evidence. The record is created only by POST /api/privacy/consent after an explicit action.

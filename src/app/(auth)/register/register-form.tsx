@@ -115,13 +115,13 @@ export function RegisterForm({ firstWeek = false }: { firstWeek?: boolean }) {
     } else {
       clearFirstWeekConfirmReturn();
       toast.success("נרשמתם בהצלחה!");
-      router.push(firstWeek ? getPendingInvitePath() ?? "/first-week" : "/dashboard");
+      router.push(getPendingInvitePath() ?? (firstWeek ? "/first-week" : "/dashboard"));
     }
   }
 
   async function handleGoogleLogin() {
     setGoogleLoading(true);
-    const result = await signInWithGoogle(firstWeek ? getPendingInvitePath() ?? "/first-week" : undefined);
+    const result = await signInWithGoogle(getPendingInvitePath() ?? (firstWeek ? "/first-week" : undefined));
     if (result.error) {
       toast.error(result.error);
       setGoogleLoading(false);
