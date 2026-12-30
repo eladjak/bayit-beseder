@@ -64,5 +64,7 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth`);
+  const login = new URL("/login?error=auth", origin);
+  if (next === "/first-week") login.searchParams.set("next", next);
+  return NextResponse.redirect(login);
 }

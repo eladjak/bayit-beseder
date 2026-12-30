@@ -9,6 +9,7 @@ import { signIn, signInWithGoogle, resetPassword } from "@/lib/auth";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trackEvent } from "@/lib/analytics";
+import { getPendingInvitePath } from "@/lib/pending-invite";
 
 export default function LoginPage() {
   return (
@@ -50,16 +51,7 @@ function LoginContent() {
 
   const errorParam = searchParams.get("error");
   const resetDone = searchParams.get("reset") === "true";
-
-  function getPostLoginRedirect(): string {
-    if (typeof window !== "undefined") {
-      const pendingInvite = localStorage.getItem("bayit-pending-invite");
-      if (pendingInvite) {
-        return `/invite/${pendingInvite}`;
-      }
-    }
-    return "/dashboard";
-  }
+  const firstWeek = searchParams.get("next") === "/first-week";
 
   async function handleEmailLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -90,18 +82,12 @@ function LoginContent() {
     }
 
     trackEvent("login", { method: "email" });
-    router.push(getPostLoginRedirect());
+    router.push(getPendingInvitePath() ?? (firstWeek ? "/first-week" : "/dashboard"));
   }
 
   async function handleGoogleLogin() {
     setGoogleLoading(true);
-    const pendingInvite =
-      typeof window !== "undefined"
-        ? localStorage.getItem("bayit-pending-invite")
-        : null;
-    const result = await signInWithGoogle(
-      pendingInvite ? `/invite/${pendingInvite}` : undefined
-    );
+    const result = await signInWithGoogle(getPendingInvitePath() ?? (firstWeek ? "/first-week" : undefined));
     if (result.error) {
       toast.error(result.error);
       setGoogleLoading(false);
@@ -413,7 +399,7 @@ function LoginContent() {
               <p className="text-sm text-muted text-center">
                 {t("auth.noAccount")}{" "}
                 <Link
-                  href="/register"
+                  href={firstWeek ? "/register?next=/first-week" : "/register"}
                   className="text-primary font-medium hover:underline"
                 >
                   {t("common.register")}

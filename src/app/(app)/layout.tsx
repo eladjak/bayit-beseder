@@ -17,6 +17,7 @@ import { ServiceWorkerUpdateToast } from "@/components/ServiceWorkerUpdateToast"
 import { PageTransition } from "@/components/page-transition";
 import { SupabaseProvider } from "@/components/SupabaseProvider";
 import { PWAInstallBanner } from "@/components/pwa-install-banner";
+import { FirstWeekResumeBanner } from "@/components/first-week-resume-banner";
 import { LanguageToggle } from "@/components/language-toggle";
 import { KeyboardShortcutsHelp } from "@/components/keyboard-shortcuts-help";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
@@ -207,6 +208,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
         }}
       />
 
+        {isDashboard && <FirstWeekResumeBanner />}
         <PageTransition>{children}</PageTransition>
         <WelcomeGiftModal />
       <details id="house-tools" className="mx-auto mt-4 max-w-lg px-4 lg:max-w-4xl">

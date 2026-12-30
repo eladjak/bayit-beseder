@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase";
 import type { AuthError, User } from "@supabase/supabase-js";
+import { getPendingInvitePath } from "@/lib/pending-invite";
 
 // ============================================
 // Auth result types
@@ -24,13 +25,18 @@ export async function signUp(
   email: string,
   password: string,
   displayName: string,
+  options: { firstWeek?: boolean } = {},
 ): Promise<AuthResult<User>> {
   try {
     const supabase = createClient();
+    const next = getPendingInvitePath() ?? (options.firstWeek ? "/first-week" : null);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
+        ...(next ? {
+          emailRedirectTo: `${window.location.origin}/callback?next=${encodeURIComponent(next)}`,
+        } : {}),
         // Consent is NOT written here: account metadata is user-controlled and cannot be
         // evidence. The record is created only by POST /api/privacy/consent after an explicit action.
         data: { full_name: displayName },

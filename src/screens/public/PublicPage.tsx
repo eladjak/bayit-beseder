@@ -5,6 +5,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DAYS, DEFAULT_WEEK, RECIPES, shoppingList, swapMeal } from "@/lib/first-week/plan";
 import { comingSunday, weekDates } from "@/lib/meals/week";
 import { firstWeekEvent } from "@/lib/first-week/events";
+import {
+  FIRST_WEEK_DRAFT_KEY as KEY,
+  clearFirstWeekConfirmReturn,
+  isValidFirstWeekDraft,
+  type FirstWeekDraft as Draft,
+} from "@/lib/first-week/resume";
 import { useTranslation } from "@/hooks/useTranslation";
 import { publicCopy } from "@/lib/i18n/fragments/public";
 import { Illustration } from "@/components/v2/Illustration";
@@ -40,19 +46,9 @@ export function PublicInformation({ kind }: { kind: "how" | "about" | "contact" 
   return <PublicPage title={title} contact={kind === "contact"} illustration={kind !== "contact"}>{sections.map(([heading, body]) => <section key={heading}><h2 className="text-xl font-bold">{heading}</h2><p>{body}</p></section>)}</PublicPage>;
 }
 
-type Draft = { week: number[]; servings: number; pantry: string[]; owner: string; weekStart: string };
-const KEY = "bayit-first-week-v1";
 const initial: Draft = { week: DEFAULT_WEEK, servings: 2, pantry: [], owner: "אני", weekStart: "" };
 const button = "min-h-12 rounded-xl bg-bb-primary px-5 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bb-primary";
 const secondary = "min-h-11 rounded-xl border border-bb-line-strong px-3 font-semibold text-bb-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bb-primary";
-
-function validDraft(value: unknown): value is Draft {
-  if (!value || typeof value !== "object") return false;
-  const d = value as Draft;
-  const date = typeof d.weekStart === "string" ? new Date(`${d.weekStart}T12:00:00Z`) : new Date(NaN);
-  const validDate = !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === d.weekStart && date.getUTCDay() === 0;
-  return validDate && Array.isArray(d.week) && d.week.length === 7 && d.week.every(id => Number.isInteger(id) && id >= 0 && id < RECIPES.length) && Number.isInteger(d.servings) && d.servings >= 1 && d.servings <= 4 && Array.isArray(d.pantry) && d.pantry.every(x => typeof x === "string") && ["אני", "שותפות"].includes(d.owner);
-}
 
 export function FirstWeekV2() {
   const startedAt = useRef(0);
@@ -66,6 +62,7 @@ export function FirstWeekV2() {
   const [started, setStarted] = useState(false);
   const [storage, setStorage] = useState<"loading" | "saved" | "error">("loading");
   useEffect(() => {
+    clearFirstWeekConfirmReturn();
     startedAt.current = Date.now();
     const weekStart = weekDates(comingSunday(new Date()))[0];
     setDraft({ ...initial, weekStart });
@@ -73,7 +70,7 @@ export function FirstWeekV2() {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved: unknown = JSON.parse(raw);
-        if (!validDraft(saved)) throw new Error("invalid draft");
+        if (!isValidFirstWeekDraft(saved)) throw new Error("invalid draft");
         setDraft(saved);
         setStarted(true);
       }

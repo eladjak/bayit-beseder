@@ -14,12 +14,15 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { signUp, signInWithGoogle } from "@/lib/auth";
+import { clearFirstWeekConfirmReturn, markFirstWeekConfirmReturn } from "@/lib/first-week/resume";
+import { getPendingInvitePath } from "@/lib/pending-invite";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ConsentChecks, type ConsentChecksHandle, type ConsentErrors, type ConsentValues } from "@/components/privacy/ConsentChecks";
 
-export function RegisterForm() {
+export function RegisterForm({ firstWeek = false }: { firstWeek?: boolean }) {
   const router = useRouter();
+  const loginPath = firstWeek ? "/login?next=/first-week" : "/login";
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -72,7 +75,7 @@ export function RegisterForm() {
     }
 
     setLoading(true);
-    const result = await signUp(email, password, name);
+    const result = await signUp(email, password, name, { firstWeek });
     setLoading(false);
 
     if (result.error) {
@@ -102,17 +105,23 @@ export function RegisterForm() {
 
     // Check if email confirmation is needed
     if (result.data && !result.data.email_confirmed_at) {
+      if (firstWeek) {
+        markFirstWeekConfirmReturn();
+      } else {
+        clearFirstWeekConfirmReturn();
+      }
       toast.success("נרשמתם בהצלחה! בדקו את המייל לאימות החשבון.");
-      router.push("/login");
+      router.push(loginPath);
     } else {
+      clearFirstWeekConfirmReturn();
       toast.success("נרשמתם בהצלחה!");
-      router.push("/dashboard");
+      router.push(getPendingInvitePath() ?? (firstWeek ? "/first-week" : "/dashboard"));
     }
   }
 
   async function handleGoogleLogin() {
     setGoogleLoading(true);
-    const result = await signInWithGoogle();
+    const result = await signInWithGoogle(getPendingInvitePath() ?? (firstWeek ? "/first-week" : undefined));
     if (result.error) {
       toast.error(result.error);
       setGoogleLoading(false);
@@ -317,7 +326,7 @@ export function RegisterForm() {
         <p className="text-sm text-muted">
           {t("auth.hasAccount")}{" "}
           <Link
-            href="/login"
+            href={loginPath}
             className="text-primary font-medium hover:underline"
           >
             {t("common.login")}
