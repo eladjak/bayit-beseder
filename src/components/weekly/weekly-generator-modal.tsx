@@ -157,19 +157,20 @@ export function WeeklyGeneratorModal({
               dir="rtl"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Header — gradient-hero to match app */}
-              <div className="gradient-hero mesh-overlay relative px-4 pt-4 pb-3 safe-top">
+              {/* Header — calm surface matching app tokens */}
+              <div className="bg-surface border-b border-border relative px-4 pt-4 pb-3 safe-top">
                 <div className="flex items-center justify-between relative z-10">
                   <div className="flex items-center gap-2">
-                    <Wand2 className="w-5 h-5 text-white" />
-                    <h2 className="text-lg font-bold text-white">{t("weekly.wizard")}</h2>
+                    <Wand2 className="w-5 h-5 text-primary dark:text-primary-light" />
+                    <h2 className="text-lg font-bold text-foreground">{t("weekly.wizard")}</h2>
                   </div>
                   <button
+                    type="button"
                     onClick={() => { onReset(); onClose(); }}
-                    className="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+                    className="p-2 rounded-xl bg-surface-hover border border-border hover:bg-border/40 text-foreground transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
                     aria-label={t("common.close")}
                   >
-                    <X className="w-5 h-5 text-white" />
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
 
@@ -182,13 +183,13 @@ export function WeeklyGeneratorModal({
                         done={!showingZoneStep}
                         label={t("weekly.stepZoneConfig")}
                       />
-                      <div className="flex-1 h-px bg-white/20" />
+                      <div className="flex-1 h-px bg-border" />
                     </>
                   )}
                   <StepDot active={state === "preview" && !showingZoneStep} done={state === "editing" || state === "applying" || state === "done"} label={t("weekly.stepPreview")} />
-                  <div className="flex-1 h-px bg-white/20" />
+                  <div className="flex-1 h-px bg-border" />
                   <StepDot active={state === "editing"} done={state === "applying" || state === "done"} label={t("weekly.stepEdit")} />
-                  <div className="flex-1 h-px bg-white/20" />
+                  <div className="flex-1 h-px bg-border" />
                   <StepDot active={state === "applying" || state === "done"} done={state === "done"} label={t("weekly.stepApply")} />
                 </div>
               </div>
@@ -296,7 +297,7 @@ export function WeeklyGeneratorModal({
                         if (onRegenerateWithZones) onRegenerateWithZones();
                         setLocalStep("plan");
                       }}
-                      className="flex-1 py-3 rounded-2xl gradient-primary text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
+                      className="flex-1 py-3 rounded-2xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
                     >
                       <Wand2 className="w-4 h-4" />
                       <span className="truncate">{t("weekly.regenerateWithZones")}</span>
@@ -324,7 +325,7 @@ export function WeeklyGeneratorModal({
                     </button>
                     <button
                       onClick={onApply}
-                      className="flex-1 py-3 rounded-2xl gradient-primary text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
+                      className="flex-1 py-3 rounded-2xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
                     >
                       <Check className="w-4 h-4" />
                       <span className="truncate">{t("weekly.applyDirect")}</span>
@@ -334,7 +335,7 @@ export function WeeklyGeneratorModal({
                 {state === "editing" && (
                   <button
                     onClick={onApply}
-                    className="w-full py-3 rounded-2xl gradient-primary text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
+                    className="w-full py-3 rounded-2xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
                   >
                     <Check className="w-4 h-4" />
                     <span className="truncate">{t("weekly.applyPlan")} ({totalNew} {t("weekly.newTasks")})</span>
@@ -343,7 +344,7 @@ export function WeeklyGeneratorModal({
                 {state === "done" && (
                   <button
                     onClick={() => { onReset(); onClose(); }}
-                    className="w-full py-3 rounded-2xl gradient-primary text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
+                    className="w-full py-3 rounded-2xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-transform min-h-[48px]"
                   >
                     <Check className="w-4 h-4" />
                     {t("weekly.finish")}
@@ -374,19 +375,19 @@ function StepDot({
   return (
     <div className="flex flex-col items-center gap-0.5">
       <div
-        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+        className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
           done
-            ? "bg-white text-primary"
+            ? "bg-primary dark:bg-primary-dark text-white"
             : active
-              ? "bg-white/90 text-primary"
-              : "bg-white/20 text-white/60"
+              ? "bg-primary/15 text-primary dark:text-primary-light border border-primary"
+              : "bg-surface-hover text-muted border border-border"
         }`}
       >
-        {done ? <Check className="w-3.5 h-3.5" /> : null}
+        {done ? <Check className="w-4 h-4" /> : null}
       </div>
       <span
-        className={`text-[11px] ${
-          active || done ? "text-white font-medium" : "text-white/50"
+        className={`text-sm ${
+          active || done ? "text-foreground font-semibold" : "text-muted"
         }`}
       >
         {label}
@@ -995,7 +996,7 @@ function DayEditCard({
                     <button
                       onClick={handleAdd}
                       disabled={!newTitle.trim()}
-                      className="flex-1 py-2 rounded-xl gradient-primary text-white text-sm font-semibold disabled:opacity-50 min-h-[40px]"
+                      className="flex-1 py-2 rounded-xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white text-sm font-semibold disabled:opacity-50 min-h-11"
                     >
                       {t("weekly.addButton")}
                     </button>
@@ -1168,7 +1169,7 @@ function ApplyStep({
           {/* Progress bar */}
           <div className="w-full h-2 bg-border/30 rounded-full overflow-hidden">
             <motion.div
-              className="h-full gradient-primary rounded-full"
+              className="h-full bg-primary dark:bg-primary-dark rounded-full"
               initial={{ width: 0 }}
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.2 }}

@@ -22,7 +22,7 @@ export function ZoneGroupCard({ zone, children }: ZoneGroupProps) {
       {/* Zone header */}
       <button
         onClick={() => setCollapsed((prev) => !prev)}
-        className="w-full flex items-center gap-2.5 px-3 py-2 bg-surface/50 hover:bg-surface-hover transition-colors"
+        className="w-full min-h-11 flex items-center gap-2.5 px-3 py-2.5 bg-surface hover:bg-surface-hover transition-colors"
         aria-expanded={!collapsed}
         aria-label={`${zone.label} - ${totalCount} משימות`}
       >
@@ -39,14 +39,14 @@ export function ZoneGroupCard({ zone, children }: ZoneGroupProps) {
         </span>
 
         {/* Minutes + progress */}
-        <span className="text-[10px] text-muted font-medium">
+        <span className="text-sm text-muted font-medium">
           {zone.totalMinutes} דק׳
         </span>
 
         {/* Progress badge */}
         {totalCount > 0 && (
           <span
-            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+            className={`text-sm font-bold px-2 py-0.5 rounded-full ${
               allDone
                 ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
                 : "bg-surface-hover text-muted"

@@ -38,17 +38,17 @@ export function WeeklyZonePanel({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 40, opacity: 0 }}
             transition={{ type: "spring", damping: 24, stiffness: 300 }}
-            className="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-xl overflow-hidden"
+            className="w-full max-w-lg rounded-2xl bg-surface border border-border shadow-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal header */}
             <div className="flex items-center justify-between px-4 pt-4 pb-2">
-              <h2 className="text-base font-bold text-gray-900 dark:text-gray-100">
+              <h2 className="text-base font-bold text-foreground">
                 {t("weekly.zoneDayPickerTitle")}
               </h2>
               <button
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                className="min-h-11 min-w-11 flex items-center justify-center rounded-xl text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
                 aria-label={t("weekly.close")}
               >
                 <X className="w-4 h-4" />

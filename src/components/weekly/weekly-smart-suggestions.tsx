@@ -25,20 +25,20 @@ export function WeeklySmartSuggestions({
   if (suggestions.length === 0) return null;
 
   return (
-    <div className="card-elevated bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-950/30 dark:to-indigo-950/30 border border-purple-100/50 dark:border-purple-800/30 overflow-hidden">
+    <div className="card-elevated bg-surface border border-border overflow-hidden">
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between p-4"
+        className="w-full min-h-11 flex items-center justify-between p-4"
       >
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-purple-100 dark:bg-purple-900/50 flex items-center justify-center">
-            <Lightbulb className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center">
+            <Lightbulb className="w-4 h-4 text-primary dark:text-primary-light" />
           </div>
           <div className="text-right">
             <div className="font-semibold text-foreground">
               {t("weekly.smartSuggestionsTitle")}
             </div>
-            <div className="text-xs text-muted">
+            <div className="text-sm text-muted">
               {suggestions.length} {t("weekly.suggestionsCount")}
             </div>
           </div>
@@ -93,13 +93,13 @@ export function WeeklySmartSuggestions({
                     <div className="font-medium text-sm text-foreground">
                       {suggestion.title}
                     </div>
-                    <div className="text-xs text-muted mt-0.5">
+                    <div className="text-sm text-muted mt-0.5">
                       {suggestion.description}
                     </div>
                     {isActionable && isRealData && (
                       <button
                         onClick={() => onApplySuggestion(suggestion)}
-                        className="mt-2 flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors active:scale-95"
+                        className="mt-2 flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl bg-primary/10 text-primary dark:text-primary-light text-sm font-medium hover:bg-primary/20 transition-colors active:scale-95"
                       >
                         <ArrowLeftRight className="w-3 h-3" />
                         {t("weekly.moveTask")}

@@ -105,7 +105,7 @@ function DraggableWeekTask({
         <button
           {...attributes}
           {...listeners}
-          className="p-0.5 rounded touch-none cursor-grab active:cursor-grabbing text-muted/40 hover:text-muted flex-shrink-0"
+          className="min-h-11 min-w-11 flex items-center justify-center rounded-lg touch-none cursor-grab active:cursor-grabbing text-muted hover:text-foreground hover:bg-surface-hover flex-shrink-0"
           aria-label={t("weekly.dragToAnotherDay")}
         >
           <GripVertical className="w-3.5 h-3.5" />
@@ -114,18 +114,22 @@ function DraggableWeekTask({
 
       {/* Completion checkbox */}
       <button
+        type="button"
         onClick={() => onToggleComplete(task)}
         disabled={isMock}
-        className={`flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors ${
-          isCompleted
-            ? "bg-green-500 border-green-500 text-white"
-            : isMock
-              ? "border-border/30 opacity-40 cursor-not-allowed"
-              : "border-border/50 hover:border-green-400 hover:bg-green-50 dark:hover:bg-green-900/20"
-        }`}
+        className="flex-shrink-0 min-h-11 min-w-11 flex items-center justify-center rounded-xl hover:bg-surface-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         title={isCompleted ? t("weekly.markIncomplete") : t("weekly.markCompleted")}
+        aria-label={isCompleted ? t("weekly.markIncomplete") : t("weekly.markCompleted")}
       >
-        {isCompleted && <Check className="w-3 h-3" />}
+        <span
+          className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
+            isCompleted
+              ? "bg-green-600 border-green-600 text-white"
+              : "border-muted hover:border-green-600"
+          }`}
+        >
+          {isCompleted && <Check className="w-3.5 h-3.5" />}
+        </span>
       </button>
 
       <span className="text-sm flex-shrink-0">{CATEGORY_ICONS[category] ?? "🏠"}</span>
@@ -137,15 +141,15 @@ function DraggableWeekTask({
         >
           {task.title}
           {task.description?.startsWith("[pesach-") && (
-            <span className="inline-flex items-center gap-0.5 me-1 px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+            <span className="inline-flex items-center gap-0.5 me-1 px-2 py-0.5 rounded-full text-sm font-medium bg-primary/10 text-primary dark:text-primary-light">
               {t("weekly.pesachBadgeLabel")}
             </span>
           )}
         </div>
         <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-          <span className="text-xs text-muted">{CATEGORY_LABELS[category]}</span>
+          <span className="text-sm text-muted">{CATEGORY_LABELS[category]}</span>
           {(task.points ?? 0) > 0 && (
-            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-700/40">
+            <span className="text-sm px-2 py-0.5 rounded-full font-semibold bg-primary/10 text-primary dark:text-primary-light border border-primary/20">
               ⭐ {task.points} נק&apos;
             </span>
           )}
@@ -159,14 +163,14 @@ function DraggableWeekTask({
             const otherId = memberIds.find((id) => id !== task.assigned_to);
             if (otherId) onReassignTask(task.id, otherId);
           }}
-          className="px-2 py-0.5 rounded-full text-[10px] bg-primary/10 text-primary font-medium hover:bg-primary/20 transition-colors whitespace-nowrap flex-shrink-0"
+          className="min-h-11 px-3 py-1.5 rounded-xl text-sm bg-primary/10 text-primary dark:text-primary-light font-medium hover:bg-primary/20 transition-colors whitespace-nowrap flex-shrink-0"
           title={t("weekly.switchAssignee")}
         >
           {assigneeName}
         </button>
       )}
       {assigneeName && memberIds.length < 2 && (
-        <span className="px-2 py-0.5 rounded-full text-[10px] bg-primary/10 text-primary/70 font-medium whitespace-nowrap flex-shrink-0">
+        <span className="px-2.5 py-1 rounded-full text-sm bg-primary/10 text-primary dark:text-primary-light font-medium whitespace-nowrap flex-shrink-0">
           {assigneeName}
         </span>
       )}
@@ -175,7 +179,7 @@ function DraggableWeekTask({
       {!task.assigned_to && !isMock && (
         <div className="flex items-center gap-1 flex-shrink-0">
           <span
-            className="w-4 h-4 rounded-full border border-dashed border-muted/50 flex items-center justify-center text-[9px] text-muted/60 flex-shrink-0"
+            className="w-6 h-6 rounded-full border border-dashed border-muted flex items-center justify-center text-sm text-muted flex-shrink-0"
             title={t("tasks.claim.unassigned")}
           >
             ?
@@ -185,7 +189,7 @@ function DraggableWeekTask({
               onClick={() => onClaimTask(task.id)}
               whileTap={{ scale: 0.88 }}
               transition={{ type: "spring", stiffness: 600, damping: 15, mass: 0.5 }}
-              className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 border border-primary/30 text-primary font-bold hover:bg-primary hover:text-white transition-colors whitespace-nowrap"
+              className="min-h-11 px-3 py-1.5 rounded-xl text-sm bg-primary/10 border border-primary/30 text-primary dark:text-primary-light font-semibold hover:bg-primary hover:text-white transition-colors whitespace-nowrap"
               title={t("tasks.claim.button")}
             >
               {t("tasks.claim.button")}
@@ -200,7 +204,7 @@ function DraggableWeekTask({
           onClick={() => onUnclaimTask(task.id)}
           whileTap={{ scale: 0.88 }}
           transition={{ type: "spring", stiffness: 600, damping: 15, mass: 0.5 }}
-          className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 border border-primary/40 text-primary font-medium hover:bg-red-50 hover:border-red-300 hover:text-red-500 dark:hover:bg-red-950/30 transition-colors whitespace-nowrap flex-shrink-0"
+          className="min-h-11 min-w-11 px-3 py-1.5 rounded-xl text-sm bg-primary/10 border border-primary/30 text-primary dark:text-primary-light font-medium hover:bg-red-50 hover:border-red-300 hover:text-red-700 dark:hover:bg-red-950/30 dark:hover:text-red-300 transition-colors whitespace-nowrap flex-shrink-0"
           title={t("tasks.claim.unclaim")}
         >
           ✓
@@ -318,7 +322,7 @@ export function WeeklyDayCard({
         dayLoad.isHeavy && !isOver
           ? "ring-2 ring-red-200 dark:ring-red-800/50 shadow-lg shadow-red-500/10"
           : !isOver
-            ? "shadow-lg shadow-purple-500/10 border border-purple-100/50 dark:border-purple-800/30"
+            ? "border border-border"
             : ""
       }`}
     >
@@ -332,13 +336,13 @@ export function WeeklyDayCard({
             <div className="flex items-center gap-2">
               <div className="font-bold text-foreground">{dayLoad.dayName}</div>
               <span
-                className={`text-xs px-2 py-0.5 rounded-full font-medium ${difficultyColors[dayLoad.difficulty]}`}
+                className={`text-sm px-2.5 py-0.5 rounded-full font-medium ${difficultyColors[dayLoad.difficulty]}`}
               >
                 {difficultyLabels[dayLoad.difficulty]}
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1 text-xs text-muted">
+              <div className="flex items-center gap-1 text-sm text-muted">
                 <Clock className="w-3 h-3" />
                 {dayLoad.totalMinutes} {t("weekly.minutesShort")}
               </div>
@@ -352,7 +356,7 @@ export function WeeklyDayCard({
           {!expanded && (
             <div className="flex flex-wrap gap-1 items-center">
               {calendarEvents.length > 0 && (
-                <span className="text-xs bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full">
+                <span className="text-sm bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded-full">
                   {calendarEvents.length} {t("weekly.meetingsCount")}
                 </span>
               )}
@@ -361,12 +365,12 @@ export function WeeklyDayCard({
               )
                 .slice(0, 4)
                 .map((category) => (
-                  <span key={category} className="text-xs">
+                  <span key={category} className="text-sm">
                     {CATEGORY_ICONS[category] ?? "🏠"}
                   </span>
                 ))}
               {dayLoad.tasks.length > 4 && (
-                <div className="text-xs text-muted">
+                <div className="text-sm text-muted">
                   +{dayLoad.tasks.length - 4}
                 </div>
               )}
@@ -422,7 +426,7 @@ export function WeeklyDayCard({
                 <VoiceInputButton
                   onTranscript={(text) => setNewTitle(text)}
                   ariaLabel={t("weekly.voiceAdd")}
-                  className="flex-shrink-0 w-8 h-8"
+                  className="flex-shrink-0 min-h-11 min-w-11"
                 />
               </div>
               {/* Category selector */}
@@ -432,10 +436,10 @@ export function WeeklyDayCard({
                     key={cat}
                     type="button"
                     onClick={() => setNewCategory(cat)}
-                    className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs transition-colors ${
+                    className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors ${
                       newCategory === cat
-                        ? "bg-primary text-white"
-                        : "bg-border/20 text-muted hover:bg-border/40"
+                        ? "bg-primary dark:bg-primary-dark text-white"
+                        : "bg-surface-hover text-foreground hover:bg-border/40"
                     }`}
                   >
                     <span
@@ -451,7 +455,7 @@ export function WeeklyDayCard({
                 <button
                   type="button"
                   onClick={handleCancelAdd}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-xl border border-border text-muted hover:bg-surface-hover transition-colors"
+                  className="flex min-h-11 items-center gap-1.5 px-4 py-2 text-sm rounded-xl border border-border text-foreground hover:bg-surface-hover transition-colors"
                 >
                   <X className="w-3 h-3" />
                   {t("weekly.cancel")}
@@ -460,7 +464,7 @@ export function WeeklyDayCard({
                   type="button"
                   onClick={handleSaveTask}
                   disabled={!newTitle.trim() || saving}
-                  className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-xl gradient-primary text-white disabled:opacity-50 transition-colors"
+                  className="flex min-h-11 items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white disabled:opacity-50 transition-colors"
                 >
                   <Check className="w-3 h-3" />
                   {saving ? t("weekly.saving") : t("weekly.add")}
@@ -485,7 +489,7 @@ export function WeeklyDayCard({
               {/* Calendar events */}
               {calendarEvents.length > 0 && (
                 <div className="space-y-1.5 mb-2">
-                  <div className="text-xs font-medium text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                  <div className="text-sm font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
                     <Calendar className="w-3 h-3" />
                     {t("weekly.calendarMeetingsLabel")} ({calendarEvents.length})
                   </div>
@@ -500,7 +504,7 @@ export function WeeklyDayCard({
               )}
 
               {dayLoad.tasks.length === 0 && calendarEvents.length === 0 && (
-                <div className="text-xs text-muted text-center py-2">
+                <div className="text-sm text-muted text-center py-2">
                   {t("weekly.noTasksOrMeetings")}
                 </div>
               )}
