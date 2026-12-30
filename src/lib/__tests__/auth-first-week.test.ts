@@ -9,8 +9,26 @@ import { signUp } from "@/lib/auth";
 
 describe("first-week email confirmation", () => {
   beforeEach(() => {
+    localStorage.clear();
     signUpWithProvider.mockReset();
     signUpWithProvider.mockResolvedValue({ data: { user: null }, error: null });
+  });
+
+  it("preserves an existing invitation through the confirmation callback", async () => {
+    localStorage.setItem("bayit-pending-invite", "ABCD1234");
+    await signUp("parent@example.invalid", "synthetic-password", "משתמש בדיקה", { firstWeek: true });
+
+    const [{ options }] = signUpWithProvider.mock.calls[0];
+    expect(new URL(options.emailRedirectTo).searchParams.get("next")).toBe("/invite/ABCD1234");
+    expect(localStorage.getItem("bayit-pending-invite")).toBe("ABCD1234");
+  });
+
+  it("uses the draft when the stored invitation cannot be a path segment", async () => {
+    localStorage.setItem("bayit-pending-invite", "../outside");
+    await signUp("parent@example.invalid", "synthetic-password", "משתמש בדיקה", { firstWeek: true });
+
+    const [{ options }] = signUpWithProvider.mock.calls[0];
+    expect(new URL(options.emailRedirectTo).searchParams.get("next")).toBe("/first-week");
   });
 
   it("uses the current site's callback and returns to the first-week draft", async () => {

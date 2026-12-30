@@ -1,9 +1,9 @@
 import { RECIPES } from "./plan";
+import { PENDING_INVITE_KEY } from "../pending-invite";
 
 export const FIRST_WEEK_DRAFT_KEY = "bayit-first-week-v1";
 export const FIRST_WEEK_RESUME_MARKER_KEY = "bayit-first-week-confirm-return-v1";
 export const FIRST_WEEK_RESUME_TTL_MS = 24 * 60 * 60 * 1000;
-const PENDING_INVITE_KEY = "bayit-pending-invite";
 const MAX_FUTURE_SKEW_MS = 60 * 1000;
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;

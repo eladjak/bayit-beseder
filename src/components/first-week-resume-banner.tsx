@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarCheck, X } from "lucide-react";
+import { CalendarCheck } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import {
   canResumeFirstWeekAfterConfirm,
@@ -73,14 +73,6 @@ export function FirstWeekResumeBanner() {
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-surface px-3 text-xs font-medium text-foreground transition-colors hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             {isEn ? "Not now" : "לא עכשיו"}
-          </button>
-          <button
-            type="button"
-            onClick={handleDismiss}
-            aria-label={isEn ? "Dismiss first-week resume banner" : "סגירת הודעת חזרה לטיוטה"}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>

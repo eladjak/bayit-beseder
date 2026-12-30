@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { signUp, signInWithGoogle } from "@/lib/auth";
 import { clearFirstWeekConfirmReturn, markFirstWeekConfirmReturn } from "@/lib/first-week/resume";
+import { getPendingInvitePath } from "@/lib/pending-invite";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { ConsentChecks, type ConsentChecksHandle, type ConsentErrors, type ConsentValues } from "@/components/privacy/ConsentChecks";
@@ -114,13 +115,13 @@ export function RegisterForm({ firstWeek = false }: { firstWeek?: boolean }) {
     } else {
       clearFirstWeekConfirmReturn();
       toast.success("נרשמתם בהצלחה!");
-      router.push(firstWeek ? "/first-week" : "/dashboard");
+      router.push(firstWeek ? getPendingInvitePath() ?? "/first-week" : "/dashboard");
     }
   }
 
   async function handleGoogleLogin() {
     setGoogleLoading(true);
-    const result = await signInWithGoogle(firstWeek ? "/first-week" : undefined);
+    const result = await signInWithGoogle(firstWeek ? getPendingInvitePath() ?? "/first-week" : undefined);
     if (result.error) {
       toast.error(result.error);
       setGoogleLoading(false);
