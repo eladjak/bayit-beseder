@@ -39,14 +39,14 @@ const ZONE_RING_CLASSES: Record<CategoryKey, string> = {
 };
 
 const ZONE_SELECTED_DAY_CLASSES: Record<CategoryKey, string> = {
-  kitchen: "bg-amber-500 text-white",
-  bathroom: "bg-blue-500 text-white",
-  living: "bg-purple-500 text-white",
-  bedroom: "bg-pink-500 text-white",
-  laundry: "bg-cyan-500 text-white",
-  outdoor: "bg-lime-500 text-white",
-  pets: "bg-orange-500 text-white",
-  general: "bg-emerald-500 text-white",
+  kitchen: "bg-primary dark:bg-primary-dark text-white",
+  bathroom: "bg-primary dark:bg-primary-dark text-white",
+  living: "bg-primary dark:bg-primary-dark text-white",
+  bedroom: "bg-primary dark:bg-primary-dark text-white",
+  laundry: "bg-primary dark:bg-primary-dark text-white",
+  outdoor: "bg-primary dark:bg-primary-dark text-white",
+  pets: "bg-primary dark:bg-primary-dark text-white",
+  general: "bg-primary dark:bg-primary-dark text-white",
 };
 
 // ============================================
@@ -101,7 +101,7 @@ function ZoneRow({ zone, currentDay, onSelectDay }: ZoneRowProps) {
       {/* Zone pill */}
       <div className="flex shrink-0 items-center gap-1.5 w-28">
         <span className="text-xl leading-none">{info.icon}</span>
-        <span className="text-sm font-medium text-gray-800 dark:text-gray-200 truncate">
+        <span className="text-sm font-medium text-foreground truncate">
           {info.label}
         </span>
       </div>
@@ -120,10 +120,10 @@ function ZoneRow({ zone, currentDay, onSelectDay }: ZoneRowProps) {
               aria-pressed={isSelected}
               aria-label={`${ZONE_DAY_LABELS[day]} עבור ${info.label}`}
               className={[
-                "flex-1 rounded-lg py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                "flex-1 min-h-11 rounded-lg py-2 text-sm font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
                 isSelected
                   ? selectedCls
-                  : "bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700",
+                  : "bg-surface text-foreground border border-border hover:bg-surface-hover",
               ].join(" ")}
             >
               {DAY_SHORT_LABELS[day]}
@@ -149,10 +149,10 @@ export function ZoneDayPicker({ mappings, onChange }: ZoneDayPickerProps) {
     <div className="card-elevated p-4" dir="rtl">
       {/* Header */}
       <div className="mb-4">
-        <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
+        <h3 className="text-base font-bold text-foreground">
           הגדרת זונות לימים
         </h3>
-        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-0.5 text-sm text-muted">
           בחר באיזה יום כל אזור בבית יטופל
         </p>
       </div>
@@ -172,7 +172,7 @@ export function ZoneDayPicker({ mappings, onChange }: ZoneDayPickerProps) {
       {/* Legend */}
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
         {PICKER_DAYS.map((day) => (
-          <span key={day} className="text-xs text-gray-400 dark:text-gray-500">
+          <span key={day} className="text-sm text-muted">
             {DAY_SHORT_LABELS[day]} = {ZONE_DAY_LABELS[day]}
           </span>
         ))}

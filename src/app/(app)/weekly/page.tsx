@@ -462,13 +462,13 @@ function WeeklyPageV1() {
               <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
                 {t("weekly.calendarConnectTitle")}
               </p>
-              <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
+              <p className="text-sm text-blue-700 dark:text-blue-300 mt-0.5">
                 {t("weekly.calendarConnectDesc")}
               </p>
             </div>
             <a
               href="/settings"
-              className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition-colors flex-shrink-0"
+              className="inline-flex min-h-11 items-center justify-center px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white text-sm font-semibold transition-colors flex-shrink-0"
             >
               {t("weekly.calendarConnectBtn")}
             </a>
@@ -485,7 +485,7 @@ function WeeklyPageV1() {
             <button
               type="button"
               onClick={() => setShowWizardUpgradePrompt(false)}
-              className="absolute top-3 left-3 w-6 h-6 rounded-full bg-black/20 flex items-center justify-center text-white text-xs hover:bg-black/40 transition-colors"
+              className="absolute top-2 left-2 min-h-11 min-w-11 rounded-full bg-surface-hover border border-border flex items-center justify-center text-foreground text-sm hover:bg-border/40 transition-colors"
               aria-label="סגור"
             >
               ✕
@@ -496,7 +496,7 @@ function WeeklyPageV1() {
         {!loading && weekTasks.length === 0 && (
           <div className="card-elevated p-5 text-center">
             <p className="font-medium">{c("weeklyEmpty")}</p>
-            <button type="button" className="mt-3 min-h-11 px-4 rounded-xl gradient-primary text-white" onClick={() => addAreaRef.current?.querySelector<HTMLButtonElement>(`button[aria-label="${t("weekly.addTaskToDay")}"]`)?.click()}>{c("weeklyAdd")}</button>
+            <button type="button" className="mt-3 min-h-11 px-4 rounded-xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white text-sm font-semibold" onClick={() => addAreaRef.current?.querySelector<HTMLButtonElement>(`button[aria-label="${t("weekly.addTaskToDay")}"]`)?.click()}>{c("weeklyAdd")}</button>
           </div>
         )}
 
@@ -555,7 +555,7 @@ function WeeklyPageV1() {
           {/* Drag overlay */}
           <DragOverlay>
             {activeDragTask && (
-              <div className="bg-primary/15 rounded-lg px-3 py-2 text-xs shadow-lg border-2 border-primary opacity-90 text-foreground">
+              <div className="bg-surface rounded-lg px-3 py-2 text-sm shadow-lg border-2 border-primary opacity-95 text-foreground">
                 <span className="ms-1">
                   {CATEGORY_ICONS[(activeDragTask.task.category_id && activeDragTask.task.category_id in CATEGORY_LABELS ? activeDragTask.task.category_id : "general")] ?? "🏠"}
                 </span>

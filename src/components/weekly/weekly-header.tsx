@@ -54,11 +54,11 @@ export function WeeklyHeader({
   }
 
   return (
-    <div className="gradient-hero mesh-overlay rounded-b-[2rem] px-4 pt-6 pb-5 overflow-hidden">
-      <div className="flex flex-col gap-4 mb-3 relative z-10 lg:flex-row lg:items-center lg:justify-between">
+    <div className="rounded-b-[2rem] bg-surface border-b border-border px-4 pt-6 pb-5 overflow-hidden">
+      <div className="flex flex-col gap-4 mb-4 relative z-10 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-white tracking-tight">
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">
               {t("weekly.title")} 🗓️
             </h1>
             <ShareButton
@@ -69,11 +69,11 @@ export function WeeklyHeader({
                   ? window.location.href
                   : "https://www.bayitbeseder.com"
               }
-              className="!bg-white/20 !text-white border border-white/20 hover:!bg-white/30"
+              className="!min-h-11 !min-w-11 !bg-surface-hover !text-foreground border border-border hover:!bg-border/40"
             />
           </div>
-          <p className="text-sm text-white/60 mt-0.5">{weekRange}</p>
-          <p className="text-xs text-white/70 mt-1">{t("weekly.subtitle")}</p>
+          <p className="text-sm font-medium text-muted mt-0.5">{weekRange}</p>
+          <p className="text-sm text-muted mt-1">{t("weekly.subtitle")}</p>
         </div>
 
         <div className="flex flex-col gap-2 lg:items-end">
@@ -81,8 +81,9 @@ export function WeeklyHeader({
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full lg:w-auto">
               <button
+                type="button"
                 onClick={handleWizardClick}
-                className="relative flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2 rounded-xl bg-white text-primary text-sm font-bold shadow-lg active:scale-95 transition-transform"
+                className="relative flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark dark:bg-primary-dark text-white text-sm font-bold shadow-sm active:scale-95 transition-transform"
                 title={t("weekly.wizardCreateTitle")}
               >
                 <Wand2 className="w-4 h-4" />
@@ -99,7 +100,7 @@ export function WeeklyHeader({
             {/* Alopik v2 — secondary path to personalize before planning (per Elad 24.5) */}
             <Link
               href="/settings#pets"
-              className="flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 text-white text-xs font-medium border border-white/20 hover:bg-white/20 active:scale-95 transition-transform"
+              className="flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-hover text-foreground text-sm font-medium border border-border hover:bg-border/40 active:scale-95 transition-transform"
               title="התאם את החבר/ה שלך לדרך והרקעים"
               aria-label="העדפות חוויה — חבר/ה לדרך ורקעים"
             >
@@ -107,50 +108,53 @@ export function WeeklyHeader({
               <span>העדפות</span>
             </Link>
             <button
+              type="button"
               onClick={() => toast.info(t("weekly.manualModeToast"))}
-              className="flex min-h-11 items-center gap-2 px-3 py-2 rounded-xl bg-white/20 text-white text-xs font-medium border border-white/20 active:scale-95 transition-transform"
+              className="flex min-h-11 items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-hover text-foreground text-sm font-medium border border-border hover:bg-border/40 active:scale-95 transition-transform"
               title={t("weekly.manualModeTitle")}
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               <span>{t("weekly.manualMode")}</span>
             </button>
           </div>
 
           {/* Secondary controls row */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={onToggleZoneMode}
-              className={`flex min-h-11 items-center gap-1 px-2.5 py-1.5 backdrop-blur-sm rounded-xl border transition-colors active:scale-95 ${
+              className={`flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-colors active:scale-95 ${
                 zoneMode
-                  ? "bg-white/30 border-white/30"
-                  : "bg-white/12 border-white/10 hover:bg-white/20"
+                  ? "bg-primary/10 border-primary/30 text-primary dark:text-primary-light"
+                  : "bg-surface-hover border-border text-foreground hover:bg-border/40"
               }`}
               title={t("weekly.zoneMode")}
             >
               {zoneMode ? (
-                <LayoutGrid className="w-3.5 h-3.5 text-white" />
+                <LayoutGrid className="w-4 h-4" />
               ) : (
-                <List className="w-3.5 h-3.5 text-white" />
+                <List className="w-4 h-4" />
               )}
-              <span className="text-[11px] font-medium text-white">
+              <span>
                 {zoneMode ? t("weekly.viewZones") : t("weekly.viewList")}
               </span>
             </button>
             {zoneMode && (
               <button
+                type="button"
                 onClick={onOpenZonePicker}
-                className="flex min-h-11 items-center gap-1 px-2.5 py-1.5 bg-white/20 backdrop-blur-sm rounded-xl border border-white/10 hover:bg-white/30 transition-colors active:scale-95"
+                className="flex min-h-11 items-center gap-1.5 px-3 py-2 bg-surface-hover rounded-xl border border-border text-foreground text-sm font-medium hover:bg-border/40 transition-colors active:scale-95"
                 title={t("weekly.configureZonesTitle")}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-white" />
-                <span className="text-[11px] font-medium text-white">
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>
                   {t("weekly.viewZones")}
                 </span>
               </button>
             )}
-            <div className="flex min-h-11 items-center gap-1.5 px-2.5 py-1.5 bg-white/12 backdrop-blur-sm rounded-xl border border-white/10">
-              <Calendar className="w-3.5 h-3.5 text-white" />
-              <span className="text-[11px] font-medium text-white">
+            <div className="flex min-h-11 items-center gap-1.5 px-3 py-2 bg-surface-hover rounded-xl border border-border text-foreground text-sm font-medium">
+              <Calendar className="w-4 h-4 text-muted" />
+              <span>
                 {stats.total} {t("weekly.taskCount")}
               </span>
             </div>
@@ -159,25 +163,25 @@ export function WeeklyHeader({
       </div>
 
       {/* Week summary stats */}
-      <div className={`grid gap-2 ${calendarConnected ? "grid-cols-4" : "grid-cols-3"}`}>
-        <div className="bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2">
-          <div className="text-xs text-white/70 mb-0.5">{t("weekly.statCompleted")}</div>
-          <div className="text-lg font-bold text-white">{stats.completionRate}%</div>
+      <div className={`grid gap-2 ${calendarConnected ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
+        <div className="bg-background border border-border rounded-xl px-3 py-2.5">
+          <div className="text-sm text-muted mb-0.5">{t("weekly.statCompleted")}</div>
+          <div className="text-lg font-bold text-foreground tabular-nums">{stats.completionRate}%</div>
         </div>
-        <div className="bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2">
-          <div className="text-xs text-white/70 mb-0.5">{t("weekly.statMine")}</div>
-          <div className="text-lg font-bold text-white">{stats.myTasks}</div>
+        <div className="bg-background border border-border rounded-xl px-3 py-2.5">
+          <div className="text-sm text-muted mb-0.5">{t("weekly.statMine")}</div>
+          <div className="text-lg font-bold text-foreground tabular-nums">{stats.myTasks}</div>
         </div>
-        <div className="bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2">
-          <div className="text-xs text-white/70 mb-0.5">
+        <div className="bg-background border border-border rounded-xl px-3 py-2.5">
+          <div className="text-sm text-muted mb-0.5">
             {partnerName || t("weekly.statPartnerFallback")}
           </div>
-          <div className="text-lg font-bold text-white">{stats.partnerTasks}</div>
+          <div className="text-lg font-bold text-foreground tabular-nums">{stats.partnerTasks}</div>
         </div>
         {calendarConnected && (
-          <div className="bg-white/10 backdrop-blur-sm rounded-xl px-3 py-2">
-            <div className="text-xs text-white/70 mb-0.5">{t("weekly.statCalendar")}</div>
-            <div className="text-lg font-bold text-white">{calendarEventsCount}</div>
+          <div className="bg-background border border-border rounded-xl px-3 py-2.5">
+            <div className="text-sm text-muted mb-0.5">{t("weekly.statCalendar")}</div>
+            <div className="text-lg font-bold text-foreground tabular-nums">{calendarEventsCount}</div>
           </div>
         )}
       </div>

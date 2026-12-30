@@ -71,10 +71,10 @@ export function WeeklyStats({
         {calendarConnected && calendarEvents.length > 0 && (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-blue-500" />
+              <Calendar className="w-4 h-4 text-primary dark:text-primary-light" />
               <span className="text-sm text-foreground">{t("weekly.calendarMeetings")}</span>
             </div>
-            <div className="text-sm font-medium text-blue-600 dark:text-blue-400">
+            <div className="text-sm font-medium text-primary dark:text-primary-light">
               {calendarEvents.length} {t("weekly.calendarEventsLabel")}
             </div>
           </div>
@@ -90,7 +90,7 @@ export function WeeklyStats({
             <span className="text-sm font-medium text-foreground">
               {stats.completionRate}%
             </span>
-            <div className="text-xs text-muted">
+            <div className="text-sm text-muted">
               ({stats.completed}/{stats.total})
             </div>
           </div>

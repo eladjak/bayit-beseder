@@ -27,10 +27,10 @@ export function ZoneDaySummary({ summary, activeDayIndex }: ZoneDaySummaryProps)
       {activeDays.map((day) => (
         <div
           key={day.dayIndex}
-          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+          className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
             activeDayIndex === day.dayIndex
-              ? "bg-primary/10 text-primary border border-primary/20"
-              : "bg-surface-hover text-muted"
+              ? "bg-primary/10 text-primary dark:text-primary-light border border-primary/20"
+              : "bg-surface-hover text-foreground border border-border"
           }`}
         >
           <span className="font-bold">{SHORT_DAY_NAMES[day.dayIndex]}</span>

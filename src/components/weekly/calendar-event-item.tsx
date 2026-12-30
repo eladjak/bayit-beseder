@@ -40,7 +40,7 @@ export function CalendarEventItem({ event, index = 0 }: CalendarEventItemProps) 
         <p className="truncate text-sm font-medium text-blue-900 dark:text-blue-100">
           {event.summary}
         </p>
-        <p className="text-xs text-blue-600 dark:text-blue-400">
+        <p className="text-sm text-blue-700 dark:text-blue-300">
           {formatEventTime(event)}
         </p>
       </div>
