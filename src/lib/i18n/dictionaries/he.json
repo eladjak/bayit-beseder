@@ -455,6 +455,7 @@
   "autocompleteHint": "הקלידו לחיפוש...",
   "suggestedItems": "הצעות",
   "itemUpdated": "הפריט עודכן",
+  "itemUpdateFailed": "לא הצלחנו לשמור את השינוי. נסו שוב.",
   "itemMoved": "הפריט הועבר",
   "share": {
    "title": "שיתוף רשימה",

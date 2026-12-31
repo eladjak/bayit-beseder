@@ -280,6 +280,14 @@ function ShoppingPageV1() {
     setFormPresetCategory(null);
   }
 
+  async function handleEdit(id: string, updates: { title?: string; quantity?: number; category?: string }) {
+    if (await editItem(id, updates)) {
+      toast.success(t("shopping.itemUpdated"));
+    } else {
+      toast.error(t("shopping.itemUpdateFailed"));
+    }
+  }
+
   function handleToggle(id: string) {
     haptic("tap");
     toggleItem(id);
@@ -492,7 +500,7 @@ function ShoppingPageV1() {
                           items={catItems}
                           onToggle={handleToggle}
                           onRemove={handleRemove}
-                          onEdit={(id, updates) => { editItem(id, updates); toast.success(t("shopping.itemUpdated")); }}
+                          onEdit={handleEdit}
                           onMoveCategory={(id) => setMovingItemId(id)}
                           categoryColor={color}
                           categoryIcon={icon}
@@ -507,7 +515,7 @@ function ShoppingPageV1() {
                                 item={item}
                                 onToggle={handleToggle}
                                 onRemove={handleRemove}
-                                onEdit={(id, updates) => { editItem(id, updates); toast.success(t("shopping.itemUpdated")); }}
+                                onEdit={handleEdit}
                                 onMoveCategory={(id) => setMovingItemId(id)}
                                 categoryColor={color}
                                 categoryIcon={icon}
@@ -580,10 +588,13 @@ function ShoppingPageV1() {
                         <div className="col-span-3 text-[11px] font-semibold text-muted pt-1">{section}</div>
                       )}
                       <button
-                        onClick={() => {
-                          moveItemToCategory(movingItemId, toStoredCategory(catName));
-                          toast.success(t("shopping.itemMoved"));
-                          setMovingItemId(null);
+                        onClick={async () => {
+                          if (await moveItemToCategory(movingItemId, toStoredCategory(catName))) {
+                            toast.success(t("shopping.itemMoved"));
+                            setMovingItemId(null);
+                          } else {
+                            toast.error(t("shopping.itemUpdateFailed"));
+                          }
                         }}
                         className="flex flex-col items-center gap-1 p-3 rounded-xl border border-border hover:border-primary hover:bg-primary/5 transition-all active:scale-95"
                       >
