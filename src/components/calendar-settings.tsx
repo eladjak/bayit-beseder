@@ -48,65 +48,75 @@ export function CalendarSettings() {
   const [lastSyncResult, setLastSyncResult] = useState<SyncResult | null>(null);
   const [calendarError, setCalendarError] = useState<CalendarError>(null);
 
-  // Fetch current connection status
-  const fetchStatus = useCallback(async () => {
-    if (!user) return;
-    try {
-      const res = await fetch("/api/calendar/sync");
-      if (res.ok) {
-        const data = (await res.json()) as CalendarStatus & { error?: string };
-        setStatus(data);
-        // Detect token-expired error (API clears tokens and returns connected: false)
-        if (!data.connected && data.error) {
-          const isTokenError =
-            data.error.includes("פגו") ||
-            data.error.toLowerCase().includes("expired") ||
-            data.error.toLowerCase().includes("revoked");
-          setCalendarError(isTokenError ? "token_expired" : "access_error");
-        } else {
-          setCalendarError(null);
-        }
-      }
-    } catch {
-      // Network error — not critical, don't block UI
-    }
-  }, [user]);
+  const calendarReturn = searchParams.get("calendar");
+  const calendarReason = searchParams.get("reason");
 
   useEffect(() => {
-    void fetchStatus();
-  }, [fetchStatus]);
-
-  // Handle redirect back from Google OAuth
-  useEffect(() => {
-    const calendar = searchParams.get("calendar");
-    const reason = searchParams.get("reason");
-
-    if (calendar === "connected") {
-      toast.success("Google Calendar חובר בהצלחה!");
-      void fetchStatus();
-      // Clean up the query param without full reload
+    const clearReturn = () => {
       const url = new URL(window.location.href);
       url.searchParams.delete("calendar");
       url.searchParams.delete("reason");
-      window.history.replaceState({}, "", url.toString());
-    } else if (calendar === "error") {
-      const msg =
-        reason === "save_failed"
+      window.history.replaceState({}, "", url);
+    };
+
+    if (calendarReturn === "error") {
+      const message =
+        calendarReason === "save_failed"
           ? "שגיאה בשמירת ההרשאות. נסו שוב."
-          : reason === "not_authenticated"
+          : calendarReason === "not_authenticated"
             ? "יש להתחבר לפני חיבור Calendar."
-            : reason === "state_mismatch"
+            : calendarReason === "state_mismatch"
               ? "שגיאת אבטחה בתהליך ההתחברות. נסו שוב."
-              : reason === "access_denied"
+              : calendarReason === "access_denied"
                 ? "הגישה ל-Google Calendar נדחתה. יש לאשר את ההרשאות."
                 : "שגיאה בחיבור Google Calendar. נסו שוב.";
-      toast.error(msg);
-      const url = new URL(window.location.href);
-      url.searchParams.delete("calendar");
-      url.searchParams.delete("reason");
-      window.history.replaceState({}, "", url.toString());
+      if (new URL(window.location.href).searchParams.get("calendar") === "error") {
+        toast.error(message);
+        clearReturn();
+      }
     }
-  }, [searchParams, fetchStatus]);
+
+    if (!user) return;
+    const controller = new AbortController();
+
+    const loadStatus = async () => {
+      let confirmed = false;
+      try {
+        const response = await fetch("/api/calendar/sync", { signal: controller.signal });
+        if (response.ok) {
+          const data = (await response.json()) as CalendarStatus;
+          if (controller.signal.aborted) return;
+          setStatus(data);
+          confirmed = data.connected === true;
+          if (!confirmed && data.error) {
+            const error = data.error.toLowerCase();
+            const expired = error.includes("פגו") || error.includes("expired") || error.includes("revoked");
+            setCalendarError(expired ? "token_expired" : "access_error");
+          } else {
+            setCalendarError(null);
+          }
+        }
+      } catch {
+        // Ordinary visits can continue when the connection status is unavailable.
+      }
+
+      if (
+        !controller.signal.aborted &&
+        calendarReturn === "connected" &&
+        new URL(window.location.href).searchParams.get("calendar") === "connected"
+      ) {
+        clearReturn();
+        if (confirmed) {
+          toast.success(t("settings.calendarSection.connectedBadge"));
+        } else {
+          toast.warning(t("settings.calendarSection.errorGeneral"));
+        }
+      }
+    };
+
+    void loadStatus();
+    return () => controller.abort();
+  }, [calendarReturn, calendarReason, t, user]);
 
   // Connect — redirect to Google OAuth
   const handleConnect = useCallback(() => {
