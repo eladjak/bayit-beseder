@@ -90,6 +90,9 @@ const DEFAULT_MOCK_ITEMS: ShoppingItem[] = [
 
 const STORAGE_KEY = "bayit-beseder-shopping-list";
 
+type ShoppingEdit = Partial<Pick<ShoppingItem, "title" | "quantity" | "unit" | "category">>;
+type ShoppingEditResult = true | false | "pending";
+
 interface UseShoppingListReturn {
   items: ShoppingItem[];
   storage: "server" | "device";
@@ -106,8 +109,8 @@ interface UseShoppingListReturn {
   ) => Promise<ShoppingAddItemResult>;
   toggleItem: (id: string) => void;
   removeItem: (id: string) => void;
-  editItem: (itemId: string, updates: { title?: string; quantity?: number; unit?: string; category?: string }) => Promise<void>;
-  moveItemToCategory: (itemId: string, newCategory: string) => Promise<void>;
+  editItem: (itemId: string, updates: ShoppingEdit) => Promise<ShoppingEditResult>;
+  moveItemToCategory: (itemId: string, newCategory: string) => Promise<ShoppingEditResult>;
   clearChecked: () => void;
 }
 
@@ -146,6 +149,7 @@ export function useShoppingList(): UseShoppingListReturn {
   // Keep a ref that always reflects the latest items so async callbacks
   // (e.g. toggleItem) never capture a stale closure value.
   const itemsRef = useRef<ShoppingItem[]>([]);
+  const editsInFlight = useRef(new Set<string>());
 
   // ---- Load from localStorage or use defaults ----
   const loadFromLocalStorage = useCallback((defaults = true): ShoppingItem[] => {
@@ -164,11 +168,12 @@ export function useShoppingList(): UseShoppingListReturn {
 
   // ---- Save to localStorage ----
   const saveToLocalStorage = useCallback((items: ShoppingItem[]) => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return false;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      return true;
     } catch {
-      // Storage quota exceeded or disabled
+      return false;
     }
   }, []);
 
@@ -477,48 +482,45 @@ export function useShoppingList(): UseShoppingListReturn {
     }
   }, [saveToLocalStorage]);
 
-  const editItem = useCallback(async (itemId: string, updates: { title?: string; quantity?: number; unit?: string; category?: string }) => {
-    // Optimistic update
-    const previousItems = itemsRef.current;
-    setItems(prev => prev.map(item =>
+  const editItem = useCallback(async (itemId: string, updates: ShoppingEdit): Promise<ShoppingEditResult> => {
+    if (editsInFlight.current.has(itemId)) return "pending";
+    if (!itemsRef.current.some((item) => item.id === itemId)) return false;
+    const apply = (items: ShoppingItem[]) => items.map((item) =>
       item.id === itemId ? { ...item, ...updates } : item
-    ));
+    );
 
     if (usingMockRef.current) {
-      // localStorage mode
-      setItems(prev => {
-        saveToLocalStorage(prev);
-        return prev;
-      });
-      return;
+      const updated = apply(itemsRef.current);
+      if (!saveToLocalStorage(updated)) return false;
+      itemsRef.current = updated;
+      setItems(apply);
+      return true;
     }
 
+    editsInFlight.current.add(itemId);
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        // localStorage-only fallback
-        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-        const updated = stored.map((item: ShoppingItem) =>
-          item.id === itemId ? { ...item, ...updates } : item
-        );
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        return;
-      }
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) return false;
 
-      const { error } = await supabase.from("shopping_items").update(updates).eq("id", itemId);
-      if (error) {
-        console.error("[shopping] edit error:", error);
-        setItems(previousItems);
-      }
+      const { data: edited, error } = await supabase
+        .from("shopping_items")
+        .update(updates)
+        .eq("id", itemId)
+        .select("id")
+        .maybeSingle();
+      if (error || edited?.id !== itemId) return false;
+      setItems(apply);
+      return true;
     } catch {
-      setItems(previousItems);
+      return false;
+    } finally {
+      editsInFlight.current.delete(itemId);
     }
   }, [saveToLocalStorage]);
 
-  const moveItemToCategory = useCallback(async (itemId: string, newCategory: string) => {
-    await editItem(itemId, { category: newCategory });
-  }, [editItem]);
+  const moveItemToCategory = useCallback((itemId: string, newCategory: string) =>
+    editItem(itemId, { category: newCategory }), [editItem]);
 
   const clearChecked = useCallback(async () => {
     if (usingMockRef.current) {

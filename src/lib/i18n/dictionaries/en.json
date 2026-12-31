@@ -455,6 +455,7 @@
   "autocompleteHint": "Type to search...",
   "suggestedItems": "Suggestions",
   "itemUpdated": "Item updated",
+  "itemUpdateFailed": "Could not save the change. Try again.",
   "itemMoved": "Item moved",
   "share": {
    "title": "Share list",
