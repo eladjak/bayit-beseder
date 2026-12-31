@@ -91,6 +91,7 @@ const DEFAULT_MOCK_ITEMS: ShoppingItem[] = [
 const STORAGE_KEY = "bayit-beseder-shopping-list";
 
 type ShoppingEdit = Partial<Pick<ShoppingItem, "title" | "quantity" | "unit" | "category">>;
+type ShoppingEditResult = true | false | "pending";
 
 interface UseShoppingListReturn {
   items: ShoppingItem[];
@@ -108,8 +109,8 @@ interface UseShoppingListReturn {
   ) => Promise<ShoppingAddItemResult>;
   toggleItem: (id: string) => void;
   removeItem: (id: string) => void;
-  editItem: (itemId: string, updates: ShoppingEdit) => Promise<boolean>;
-  moveItemToCategory: (itemId: string, newCategory: string) => Promise<boolean>;
+  editItem: (itemId: string, updates: ShoppingEdit) => Promise<ShoppingEditResult>;
+  moveItemToCategory: (itemId: string, newCategory: string) => Promise<ShoppingEditResult>;
   clearChecked: () => void;
 }
 
@@ -481,15 +482,17 @@ export function useShoppingList(): UseShoppingListReturn {
     }
   }, [saveToLocalStorage]);
 
-  const editItem = useCallback(async (itemId: string, updates: ShoppingEdit) => {
-    const current = itemsRef.current.find((item) => item.id === itemId);
-    if (!current || editsInFlight.current.has(itemId)) return false;
+  const editItem = useCallback(async (itemId: string, updates: ShoppingEdit): Promise<ShoppingEditResult> => {
+    if (editsInFlight.current.has(itemId)) return "pending";
+    if (!itemsRef.current.some((item) => item.id === itemId)) return false;
     const apply = (items: ShoppingItem[]) => items.map((item) =>
       item.id === itemId ? { ...item, ...updates } : item
     );
 
     if (usingMockRef.current) {
-      if (!saveToLocalStorage(apply(itemsRef.current))) return false;
+      const updated = apply(itemsRef.current);
+      if (!saveToLocalStorage(updated)) return false;
+      itemsRef.current = updated;
       setItems(apply);
       return true;
     }

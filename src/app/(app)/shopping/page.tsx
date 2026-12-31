@@ -281,9 +281,10 @@ function ShoppingPageV1() {
   }
 
   async function handleEdit(id: string, updates: { title?: string; quantity?: number; category?: string }) {
-    if (await editItem(id, updates)) {
+    const saved = await editItem(id, updates);
+    if (saved === true) {
       toast.success(t("shopping.itemUpdated"));
-    } else {
+    } else if (saved === false) {
       toast.error(t("shopping.itemUpdateFailed"));
     }
   }
@@ -589,10 +590,11 @@ function ShoppingPageV1() {
                       )}
                       <button
                         onClick={async () => {
-                          if (await moveItemToCategory(movingItemId, toStoredCategory(catName))) {
+                          const saved = await moveItemToCategory(movingItemId, toStoredCategory(catName));
+                          if (saved === true) {
                             toast.success(t("shopping.itemMoved"));
                             setMovingItemId(null);
-                          } else {
+                          } else if (saved === false) {
                             toast.error(t("shopping.itemUpdateFailed"));
                           }
                         }}

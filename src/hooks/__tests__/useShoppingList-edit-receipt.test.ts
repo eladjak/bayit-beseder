@@ -21,9 +21,7 @@ const item = {
 
 function updateResponse(value: unknown) {
   spies.update.mockReturnValue({
-    eq: () => Object.assign(Promise.resolve(value), {
-      select: () => ({ maybeSingle: () => Promise.resolve(value) }),
-    }),
+    eq: () => ({ select: () => ({ maybeSingle: () => Promise.resolve(value) }) }),
   });
 }
 
@@ -46,6 +44,7 @@ describe('shopping edit receipts', () => {
   it.each([
     { data: null, error: { message: 'unavailable' } },
     { data: null, error: null },
+    { data: { id: 'foreign-item' }, error: null },
   ])('restores the row on a rejected or missing update', async (response) => {
     updateResponse(response);
     const { result } = renderHook(useShoppingList);
@@ -67,14 +66,33 @@ describe('shopping edit receipts', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     await act(async () => {
       const first = result.current.editItem(item.id, { quantity: 2 });
-      expect(await result.current.editItem(item.id, { quantity: 3 })).toBe(false);
+      expect(await result.current.editItem(item.id, { quantity: 3 })).toBe("pending");
       expect(await result.current.editItem(other.id, { title: 'Sourdough' })).toBe(true);
       finish({ data: null, error: { message: 'unavailable' } });
       expect(await first).toBe(false);
     });
-    expect(result.current.items.map(({ title, quantity }) => [title, quantity]))
+    expect(result.current.items.map(({ title, quantity }) => [title, quantity ?? 1]))
       .toEqual([['Milk', 1], ['Sourdough', 1]]);
     expect(spies.update).toHaveBeenCalledTimes(2);
+  });
+
+  it('persists two device edits made within one state update', async () => {
+    const other = { ...item, id: 'item-2', title: 'Bread' };
+    localStorage.setItem('bayit-beseder-shopping-list', JSON.stringify([item, other]));
+    spies.order.mockResolvedValue({ data: null, error: { message: 'offline' } });
+
+    const { result } = renderHook(useShoppingList);
+    await waitFor(() => expect(result.current.storage).toBe('device'));
+    await act(async () => {
+      expect(await Promise.all([
+        result.current.editItem(item.id, { quantity: 2 }),
+        result.current.editItem(other.id, { title: 'Sourdough' }),
+      ])).toEqual([true, true]);
+    });
+    const saved = JSON.parse(localStorage.getItem('bayit-beseder-shopping-list') ?? '[]');
+    expect(saved.map(({ title, quantity }: { title: string; quantity: number }) => [title, quantity]))
+      .toEqual([['Milk', 2], ['Sourdough', 1]]);
+    expect(spies.update).not.toHaveBeenCalled();
   });
 
   it('does not silently write a signed-out server edit to the device', async () => {
