@@ -40,6 +40,9 @@ export function CategoryManager({
 }: CategoryManagerProps) {
   const { t } = useTranslation();
   const editButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const editInput = useRef<HTMLInputElement>(null);
+  const addInput = useRef<HTMLInputElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const edits = useAsyncDraft<{ name: string; icon: string; color: string }>();
   const newDraft = edits.drafts.new;
@@ -70,20 +73,35 @@ export function CategoryManager({
   };
 
   const saveEdit = async () => {
-    if (!editingId || !editName.trim()) return;
+    if (!editingId || draft?.pending || !editName.trim()) return;
     const saved = await edits.save(editingId, (value) => onUpdate(editingId, { ...value, name: value.name.trim() }));
     if (saved) {
       setEditingId(null);
       restoreFocus(editingId);
       toast.success("הקטגוריה עודכנה");
+    } else {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) editInput.current?.focus();
+      });
     }
   };
 
   const handleAdd = async () => {
-    if (!newDraft?.value.name.trim()) return;
+    if (!newDraft?.value.name.trim() || newDraft.pending) return;
     if (await edits.save("new", (value) => onAdd(value.name.trim(), value.icon, value.color))) {
+      requestAnimationFrame(() => addButton.current?.focus());
       toast.success("קטגוריה חדשה נוספה");
+    } else {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) addInput.current?.focus();
+      });
     }
+  };
+
+  const cancelAdd = () => {
+    if (newDraft?.pending) return;
+    edits.cancel("new");
+    requestAnimationFrame(() => addButton.current?.focus());
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -155,11 +173,12 @@ export function CategoryManager({
                   /* Edit mode */
                   <div className="space-y-3">
                     <input
+                      ref={editInput}
                       type="text"
                       value={editName}
                       onChange={(e) => changeEdit({ name: e.target.value })}
                       onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter") void saveEdit(); if (e.key === "Escape") { e.stopPropagation(); if (!draft?.pending && editingId) { edits.cancel(editingId); setEditingId(null); restoreFocus(editingId); } } }}
-                      disabled={draft?.pending}
+                      readOnly={draft?.pending}
                       aria-label="שם הקטגוריה"
                       aria-invalid={draft?.error || undefined}
                       className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
@@ -275,13 +294,21 @@ export function CategoryManager({
             className="mt-3 bg-background rounded-xl border border-border p-3 space-y-3"
           >
             <input
+              ref={addInput}
               type="text"
               value={newDraft.value.name}
-              disabled={newDraft.pending}
+              readOnly={newDraft.pending}
               aria-label="שם הקטגוריה"
               aria-invalid={newDraft.error || undefined}
               onChange={(e) => changeNew({ name: e.target.value })}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) void handleAdd(); }}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter") void handleAdd();
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  cancelAdd();
+                }
+              }}
               placeholder="שם הקטגוריה..."
               className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary"
               autoFocus
@@ -330,7 +357,7 @@ export function CategoryManager({
               </button>
               <button
                 disabled={newDraft.pending}
-                onClick={() => edits.cancel("new")}
+                onClick={cancelAdd}
                 className="min-h-11 px-4 rounded-xl border border-border text-muted text-sm disabled:opacity-50"
               >
                 ביטול
@@ -339,6 +366,7 @@ export function CategoryManager({
           </motion.div>
         ) : (
           <button
+            ref={addButton}
             onClick={() => edits.start("new", { name: "", icon: "🛒", color: "#6366f1" })}
             className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-border text-muted text-sm font-medium hover:border-primary hover:text-primary transition-colors"
           >

@@ -54,20 +54,22 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
   }, [isEditing, isPresent]);
 
   const handleSaveEdit = async () => {
-    if (!draft || !onEdit || !draft.value.trim()) return;
+    if (!draft || draft.pending || !onEdit || !draft.value.trim()) return;
     const saved = await itemDrafts.save(item.id, async (value) => {
       const title = value.trim();
       return title === item.title ? true : onEdit(item.id, { title });
     });
-    if (saved) {
-      requestAnimationFrame(() => {
-        if (document.activeElement !== document.body) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      if (saved) {
         const title = document.querySelector<HTMLButtonElement>(
           `[data-shopping-title="${CSS.escape(item.id)}"]:not([inert] *)`,
         );
         title?.focus();
-      });
-    }
+      } else {
+        inputRef.current?.focus();
+      }
+    });
   };
 
   const cancelEdit = () => {
@@ -112,7 +114,7 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
                 aria-invalid={draft?.error || undefined}
                 aria-describedby={draft?.error ? errorId : undefined}
                 value={draft?.value ?? ""}
-                disabled={draft?.pending}
+                readOnly={draft?.pending}
                 onChange={(e) => itemDrafts.change(item.id, e.target.value)}
                 onKeyDown={(e) => {
                   if (e.nativeEvent.isComposing) return;

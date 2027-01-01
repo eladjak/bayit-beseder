@@ -163,6 +163,7 @@ test("keeps the category name and color when the update returns no row", async (
   await expect(name).toHaveValue(draft);
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(name).toHaveAccessibleName("שם הקטגוריה");
+  await expect(name).toBeFocused();
   await expect(dialog.getByRole("alert")).toBeVisible();
   expect(submitted).toHaveLength(1);
   await page.screenshot({ path: test.info().outputPath("category-rejected-390.png") });
@@ -178,7 +179,8 @@ test("keeps a new category draft after a rejected insert", async ({ page }) => {
   await page.getByText("אפשרויות", { exact: true }).click();
   await page.getByRole("button", { name: "ניהול קטגוריות", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "ניהול קטגוריות קניות" });
-  await dialog.getByRole("button", { name: "הוסף קטגוריה חדשה" }).click();
+  const addCategory = dialog.getByRole("button", { name: "הוסף קטגוריה חדשה" });
+  await addCategory.click();
 
   const submitted: string[] = [];
   await page.route("**/rest/v1/shopping_categories*", async (route) => {
@@ -197,8 +199,16 @@ test("keeps a new category draft after a rejected insert", async ({ page }) => {
   await add.click();
   await expect(dialog.getByRole("alert")).toBeVisible();
   await expect(input).toHaveValue(draft);
+  await expect(input).toBeFocused();
   expect(submitted).toEqual([draft.trim()]);
   await add.click();
   await expect(dialog.getByText(draft.trim(), { exact: true })).toBeVisible();
   expect(submitted).toEqual([draft.trim(), draft.trim()]);
+  await expect(addCategory).toBeFocused();
+  await addCategory.click();
+  await input.fill("טיוטה שבוטלה");
+  await input.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(input).toHaveCount(0);
+  await expect(addCategory).toBeFocused();
 });
