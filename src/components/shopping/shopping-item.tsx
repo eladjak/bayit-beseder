@@ -1,17 +1,20 @@
 "use client";
 
-import { memo, useState, useRef, useEffect, useCallback, useId } from "react";
-import { motion } from "framer-motion";
+import { memo, useState, useRef, useEffect, useId } from "react";
+import { motion, useIsPresent } from "framer-motion";
 import { Check, Trash2, Pencil, Minus, Plus, ArrowRightLeft, Package, Milk, Lightbulb, Droplets, Apple, MoreHorizontal } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
+import { useAsyncDraft } from "@/hooks/useAsyncDraft";
 import type { ShoppingItem as ShoppingItemType } from "@/hooks/useShoppingList";
 import { CATEGORY_COLORS, SHOPPING_CATEGORY_ICONS } from "@/hooks/useShoppingList";
 import { resolveItemIcon } from "@/lib/shopping-taxonomy";
 
 interface ShoppingItemProps {
   item: ShoppingItemType;
+  itemDrafts?: ReturnType<typeof useAsyncDraft<string>>;
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
-  onEdit?: (id: string, updates: { title?: string; quantity?: number; category?: string }) => void;
+  onEdit?: (id: string, updates: { title?: string; quantity?: number; category?: string }) => Promise<true | false | "pending">;
   onMoveCategory?: (id: string) => void;
   categoryColor?: string;
   categoryIcon?: string;
@@ -21,20 +24,26 @@ interface ShoppingItemProps {
 const ACTION_BUTTON = "flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary";
 
 export const ShoppingItemCard = memo(function ShoppingItemCard({
-  item, onToggle, onRemove, onEdit, onMoveCategory, categoryColor, categoryIcon, itemEmoji,
+  item, itemDrafts: providedDrafts, onToggle, onRemove, onEdit, onMoveCategory, categoryColor, categoryIcon, itemEmoji,
 }: ShoppingItemProps) {
-  const [isEditing, setIsEditing] = useState(false);
+  const localDrafts = useAsyncDraft<string>();
+  const itemDrafts = providedDrafts ?? localDrafts;
+  const { t } = useTranslation();
+  const draft = itemDrafts.drafts[item.id];
+  const isEditing = Boolean(draft);
   const [actionsOpen, setActionsOpen] = useState(false);
-  const [editTitle, setEditTitle] = useState(item.title);
   const inputRef = useRef<HTMLInputElement>(null);
   const titleButton = useRef<HTMLButtonElement>(null);
   const restoreEditFocus = useRef(false);
   const actionPanelId = useId();
+  const errorId = useId();
+  const isPresent = useIsPresent();
   const borderColor = item.checked ? "var(--color-success)" : (categoryColor ?? CATEGORY_COLORS[item.category] ?? "#6B7280");
   const icon = itemEmoji && itemEmoji !== "🛒" ? itemEmoji : resolveItemIcon(item.title, categoryIcon ?? SHOPPING_CATEGORY_ICONS[item.category]);
   const Icon = icon === "🥛" ? Milk : icon === "💡" ? Lightbulb : icon === "🧴" ? Droplets : icon === "🍅" ? Apple : Package;
 
   useEffect(() => {
+    if (!isPresent) return;
     if (isEditing) {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -42,22 +51,36 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
       restoreEditFocus.current = false;
       titleButton.current?.focus();
     }
-  }, [isEditing]);
+  }, [isEditing, isPresent]);
 
-  const handleSaveEdit = useCallback(() => {
-    const trimmed = editTitle.trim();
-    if (trimmed && trimmed !== item.title && onEdit) onEdit(item.id, { title: trimmed });
-    setIsEditing(false);
-  }, [editTitle, item.id, item.title, onEdit]);
-
-  const startEdit = () => {
-    setEditTitle(item.title);
-    setIsEditing(true);
+  const handleSaveEdit = async () => {
+    if (!draft || !onEdit || !draft.value.trim()) return;
+    const saved = await itemDrafts.save(item.id, async (value) => {
+      const title = value.trim();
+      return title === item.title ? true : onEdit(item.id, { title });
+    });
+    if (saved) {
+      requestAnimationFrame(() => {
+        if (document.activeElement !== document.body) return;
+        const title = document.querySelector<HTMLButtonElement>(
+          `[data-shopping-title="${CSS.escape(item.id)}"]:not([inert] *)`,
+        );
+        title?.focus();
+      });
+    }
   };
+
+  const cancelEdit = () => {
+    if (draft?.pending) return;
+    restoreEditFocus.current = true;
+    itemDrafts.cancel(item.id);
+  };
+  const startEdit = () => itemDrafts.start(item.id, item.title);
   const handleQuantityChange = (delta: number) => onEdit?.(item.id, { quantity: Math.max(1, (item.quantity ?? 1) + delta) });
 
   return (
     <motion.div
+      inert={!isPresent}
       layout
       initial={{ opacity: 0, y: 12, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -81,35 +104,35 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
         <span className="flex-shrink-0 text-muted" aria-hidden data-icon={icon}><Icon className="size-4" /></span>
         <div className="flex-1 min-w-0 px-1">
           {isEditing ? (
-            <input
-              ref={inputRef}
-              type="text"
-              aria-label={`שם הפריט: ${item.title}`}
-              value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
-              onBlur={() => {
-                if (!restoreEditFocus.current) handleSaveEdit();
-              }}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing) return;
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  restoreEditFocus.current = true;
-                  handleSaveEdit();
-                }
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  restoreEditFocus.current = true;
-                  setIsEditing(false);
-                }
-              }}
-              className="w-full min-h-11 text-base font-medium bg-transparent border-b-2 border-primary outline-none text-foreground"
-              dir="auto"
-            />
+            <div>
+              <input
+                ref={inputRef}
+                type="text"
+                aria-label={`שם הפריט: ${item.title}`}
+                aria-invalid={draft?.error || undefined}
+                aria-describedby={draft?.error ? errorId : undefined}
+                value={draft?.value ?? ""}
+                disabled={draft?.pending}
+                onChange={(e) => itemDrafts.change(item.id, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === "Enter") { e.preventDefault(); void handleSaveEdit(); }
+                  if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
+                }}
+                className="w-full min-h-11 text-base font-medium bg-transparent border-b-2 border-primary outline-none text-foreground"
+                dir="auto"
+              />
+              {draft?.error && <p id={errorId} role="alert" className="text-sm text-danger">{t("shopping.itemUpdateFailed")}</p>}
+              <div className="flex gap-2">
+                <button type="button" disabled={draft?.pending || !draft?.value.trim()} onClick={() => void handleSaveEdit()} className="min-h-11 px-3 text-primary disabled:opacity-50">{t("common.save")}</button>
+                <button type="button" disabled={draft?.pending} onClick={cancelEdit} className="min-h-11 px-3 text-muted disabled:opacity-50">{t("common.cancel")}</button>
+              </div>
+            </div>
           ) : onEdit && !item.checked ? (
             <button
               type="button"
               ref={titleButton}
+              data-shopping-title={item.id}
               onClick={startEdit}
               aria-label={`ערוך שם פריט: ${item.title}`}
               className="block min-h-11 w-full rounded-md text-start text-sm font-medium wrap-anywhere text-foreground focus-visible:outline-2 focus-visible:outline-primary"

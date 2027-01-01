@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useMemo, useRef } from "react";
+import { Fragment, useCallback, useState, useMemo, useRef } from "react";
 import { useNewUi } from "@/hooks/useNewUi";
 import ShoppingV2 from "@/screens/shopping/ShoppingV2";
 import dynamic from "next/dynamic";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useShoppingList } from "@/hooks/useShoppingList";
 import type { ShoppingCategory, ShoppingItem } from "@/hooks/useShoppingList";
+import { useAsyncDraft } from "@/hooks/useAsyncDraft";
 import { useShoppingCategories } from "@/hooks/useShoppingCategories";
 import { ShoppingItemCard } from "@/components/shopping/shopping-item";
 import { CategoryManager } from "@/components/shopping/category-manager";
@@ -31,11 +32,14 @@ const ITEM_HEIGHT = 52; // px — estimated height of each ShoppingItemCard + ga
 const ITEM_GAP = 6; // px — space-y-1.5 = 6px
 const OVERSCAN = 3;
 
+type ItemDrafts = ReturnType<typeof useAsyncDraft<string>>;
+
 interface VirtualizedItemsProps {
+  itemDrafts: ItemDrafts;
   items: ShoppingItem[];
   onToggle: (id: string) => void;
   onRemove: (id: string) => void;
-  onEdit?: (id: string, updates: { title?: string; quantity?: number; category?: string }) => void;
+  onEdit?: (id: string, updates: { title?: string; quantity?: number; category?: string }) => Promise<true | false | "pending">;
   onMoveCategory?: (id: string) => void;
   categoryColor: string;
   categoryIcon: string;
@@ -43,6 +47,7 @@ interface VirtualizedItemsProps {
 
 function VirtualizedCategoryItems({
   items,
+  itemDrafts,
   onToggle,
   onRemove,
   onEdit,
@@ -90,6 +95,7 @@ function VirtualizedCategoryItems({
             >
               <ShoppingItemCard
                 item={item}
+                itemDrafts={itemDrafts}
                 onToggle={onToggle}
                 onRemove={onRemove}
                 onEdit={onEdit}
@@ -134,6 +140,7 @@ function ShoppingPageV1() {
   const seasonalMode = useSeasonalMode();
   const { profile } = useProfile();
   const { t, locale } = useTranslation();
+  const itemDrafts = useAsyncDraft<string>();
   const [addingSeasonalShopping, setAddingSeasonalShopping] = useState(false);
 
   // Add-item form state
@@ -155,6 +162,7 @@ function ShoppingPageV1() {
   });
 
   const [showCategoryManager, setShowCategoryManager] = useState(false);
+  const closeCategoryManager = useCallback(() => setShowCategoryManager(false), []);
   const [showShareSheet, setShowShareSheet] = useState(false);
 
   // Category model: the household's own rows + the finer built-in categories,
@@ -284,9 +292,10 @@ function ShoppingPageV1() {
     const saved = await editItem(id, updates);
     if (saved === true) {
       toast.success(t("shopping.itemUpdated"));
-    } else if (saved === false) {
+    } else if (saved === false && updates.title === undefined) {
       toast.error(t("shopping.itemUpdateFailed"));
     }
+    return saved;
   }
 
   function handleToggle(id: string) {
@@ -336,10 +345,11 @@ function ShoppingPageV1() {
               <button
                 type="button"
                 onClick={() => { dismissShoppingTip(); openAddForm(); }}
-                className="hidden min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:inline-flex"
+                aria-label={t("shopping.addItem")}
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:px-4"
               >
                 <Plus className="size-4" aria-hidden="true" />
-                {t("shopping.addItem")}
+                <span className="hidden lg:inline">{t("shopping.addItem")}</span>
               </button>
               <details className="relative">
                 <summary className="flex min-h-11 cursor-pointer items-center rounded-xl border border-border px-3 text-sm font-semibold">אפשרויות</summary>
@@ -434,13 +444,13 @@ function ShoppingPageV1() {
                 className="card-elevated overflow-hidden"
               >
                 {/* Category header */}
-                <div
-                  className="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none hover:bg-surface-hover transition-colors duration-150 active:bg-border/20"
-                  onClick={() => toggleCollapse(categoryName)}
-                  role="button"
-                  aria-expanded={!isCollapsed}
-                  aria-label={`${categoryName} - ${totalInCat} ${t("shopping.items")}`}
-                >
+                <div className="flex items-center gap-1 px-3 hover:bg-surface-hover">
+                  <button type="button"
+                    className="flex flex-1 min-w-0 items-center gap-3 py-2.5 text-start select-none focus-visible:outline-2 focus-visible:outline-primary"
+                    onClick={() => toggleCollapse(categoryName)}
+                    aria-expanded={!isCollapsed}
+                    aria-label={`${categoryName} - ${totalInCat} ${t("shopping.items")}`}
+                  >
                   {/* Color dot + icon */}
                   <span
                     className="w-7 h-7 rounded-lg flex items-center justify-center text-base flex-shrink-0"
@@ -460,26 +470,15 @@ function ShoppingPageV1() {
                     {checkedInCat > 0 ? `${checkedInCat}/${totalInCat}` : totalInCat}
                   </span>
 
-                  {/* Add to this category button */}
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openAddForm(categoryName);
-                    }}
+                  <span className="text-muted" aria-hidden>
+                    {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+                  </span>
+                  </button>
+                  <button type="button" onClick={() => openAddForm(categoryName)}
                     aria-label={`${t("shopping.addToCategory")}${categoryName}`}
-                    className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-all duration-100 active:scale-[0.85]"
-                  >
+                    className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-primary">
                     <Plus className="w-3.5 h-3.5" />
                   </button>
-
-                  {/* Collapse chevron */}
-                  <span className="text-muted" aria-hidden>
-                    {isCollapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
-                      <ChevronUp className="w-4 h-4" />
-                    )}
-                  </span>
                 </div>
 
                 {/* Colored divider line */}
@@ -499,6 +498,7 @@ function ShoppingPageV1() {
                         // Large category: virtualize items to keep rendering fast
                         <VirtualizedCategoryItems
                           items={catItems}
+                          itemDrafts={itemDrafts}
                           onToggle={handleToggle}
                           onRemove={handleRemove}
                           onEdit={handleEdit}
@@ -514,6 +514,7 @@ function ShoppingPageV1() {
                               <ShoppingItemCard
                                 key={item.id}
                                 item={item}
+                                itemDrafts={itemDrafts}
                                 onToggle={handleToggle}
                                 onRemove={handleRemove}
                                 onEdit={handleEdit}
@@ -740,22 +741,6 @@ function ShoppingPageV1() {
         )}
       </AnimatePresence>
 
-      {/* Floating add button */}
-      {!showForm && (
-        <div className="fixed bottom-24 start-4 z-20 lg:hidden">
-          <motion.button
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={() => { dismissShoppingTip(); openAddForm(); }}
-            aria-label={t("shopping.addItem")}
-            className="w-14 h-14 rounded-2xl gradient-primary text-white shadow-xl shadow-primary/40 flex items-center justify-center border border-white/20"
-          >
-            <Plus className="w-7 h-7" />
-          </motion.button>
-        </div>
-      )}
-
       {/* Category Manager Modal */}
       <AnimatePresence>
         {showCategoryManager && (
@@ -765,7 +750,7 @@ function ShoppingPageV1() {
             onUpdate={updateCategory}
             onDelete={deleteCategory}
             onReorder={reorderCategories}
-            onClose={() => setShowCategoryManager(false)}
+            onClose={closeCategoryManager}
           />
         )}
       </AnimatePresence>
