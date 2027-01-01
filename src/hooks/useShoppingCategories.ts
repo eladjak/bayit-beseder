@@ -42,8 +42,8 @@ const DEFAULT_CATEGORIES: Omit<ShoppingCategoryRow, "id" | "household_id" | "cre
 interface UseShoppingCategoriesReturn {
   categories: ShoppingCategoryRow[];
   loading: boolean;
-  addCategory: (name: string, icon: string, color: string) => Promise<void>;
-  updateCategory: (id: string, updates: { name?: string; icon?: string; color?: string }) => Promise<void>;
+  addCategory: (name: string, icon: string, color: string) => Promise<boolean>;
+  updateCategory: (id: string, updates: { name?: string; icon?: string; color?: string }) => Promise<boolean>;
   deleteCategory: (id: string) => Promise<void>;
   reorderCategories: (orderedIds: string[]) => Promise<void>;
   refetch: () => Promise<void>;
@@ -180,27 +180,29 @@ export function useShoppingCategories(): UseShoppingCategoriesReturn {
 
   const addCategory = useCallback(async (name: string, icon: string, color: string) => {
     const householdId = await getHouseholdId();
-    if (!householdId) return;
+    if (!householdId) return false;
 
     const maxOrder = categories.reduce((max, c) => Math.max(max, c.sort_order), -1);
-    await catTable().insert({
+    const { data, error } = await catTable().insert({
       household_id: householdId,
       name,
       icon,
       color,
       sort_order: maxOrder + 1,
-    });
-    // Realtime will update state
+    }).select("*").maybeSingle();
+    const row = data as unknown as ShoppingCategoryRow | null;
+    if (error || !row?.id) return false;
+    setCategories((prev) => prev.some((category) => category.id === row.id) ? prev : [...prev, row]);
+    return true;
   }, [categories, getHouseholdId]);
 
   const updateCategory = useCallback(async (id: string, updates: { name?: string; icon?: string; color?: string }) => {
-    // Optimistic update
-    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-    const { error } = await catTable().update(updates).eq("id", id);
-    if (error) {
-      await fetchCategories();
-    }
-  }, [fetchCategories]);
+    const { data, error } = await catTable().update(updates).eq("id", id).select("*").maybeSingle();
+    const row = data as unknown as ShoppingCategoryRow | null;
+    if (error || !row || row.id !== id) return false;
+    setCategories((prev) => prev.map((c) => (c.id === id ? row : c)));
+    return true;
+  }, []);
 
   const deleteCategory = useCallback(async (id: string) => {
     // Optimistic

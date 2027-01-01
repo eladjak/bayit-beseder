@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Pencil, Trash2, ArrowUp, ArrowDown, Check } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from "@/hooks/useTranslation";
+import { useAsyncDraft } from "@/hooks/useAsyncDraft";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import type { ShoppingCategoryRow } from "@/hooks/useShoppingCategories";
 
@@ -21,8 +23,8 @@ const ICON_OPTIONS = [
 
 interface CategoryManagerProps {
   categories: ShoppingCategoryRow[];
-  onAdd: (name: string, icon: string, color: string) => Promise<void>;
-  onUpdate: (id: string, updates: { name?: string; icon?: string; color?: string }) => Promise<void>;
+  onAdd: (name: string, icon: string, color: string) => Promise<boolean>;
+  onUpdate: (id: string, updates: { name?: string; icon?: string; color?: string }) => Promise<boolean>;
   onDelete: (id: string) => Promise<void>;
   onReorder: (orderedIds: string[]) => Promise<void>;
   onClose: () => void;
@@ -36,38 +38,70 @@ export function CategoryManager({
   onReorder,
   onClose,
 }: CategoryManagerProps) {
-  const focusRef = useFocusTrap<HTMLDivElement>(true, onClose);
+  const { t } = useTranslation();
+  const editButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const editInput = useRef<HTMLInputElement>(null);
+  const addInput = useRef<HTMLInputElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editIcon, setEditIcon] = useState("");
-  const [editColor, setEditColor] = useState("");
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newIcon, setNewIcon] = useState("🛒");
-  const [newColor, setNewColor] = useState("#6366f1");
+  const edits = useAsyncDraft<{ name: string; icon: string; color: string }>();
+  const newDraft = edits.drafts.new;
+  const pendingRef = useRef(false);
+  useEffect(() => {
+    pendingRef.current = Object.values(edits.drafts).some((entry) => entry.pending);
+  }, [edits.drafts]);
+  const closeManager = useCallback(() => {
+    if (!pendingRef.current) onClose();
+  }, [onClose]);
+  const focusRef = useFocusTrap<HTMLDivElement>(true, closeManager);
+  const restoreFocus = (id: string) => requestAnimationFrame(() => editButtons.current[id]?.focus());
+  const draft = editingId ? edits.drafts[editingId] : undefined;
+  const editName = draft?.value.name ?? "";
+  const editIcon = draft?.value.icon ?? "";
+  const editColor = draft?.value.color ?? "";
+  const changeEdit = (updates: Partial<{ name: string; icon: string; color: string }>) => {
+    if (editingId && draft) edits.change(editingId, { ...draft.value, ...updates });
+  };
+  const changeNew = (updates: Partial<{ name: string; icon: string; color: string }>) => {
+    if (newDraft) edits.change("new", { ...newDraft.value, ...updates });
+  };
 
   const startEdit = (cat: ShoppingCategoryRow) => {
+    if (editingId && editingId !== cat.id) return;
+    edits.start(cat.id, { name: cat.name, icon: cat.icon, color: cat.color });
     setEditingId(cat.id);
-    setEditName(cat.name);
-    setEditIcon(cat.icon);
-    setEditColor(cat.color);
   };
 
   const saveEdit = async () => {
-    if (!editingId || !editName.trim()) return;
-    await onUpdate(editingId, { name: editName.trim(), icon: editIcon, color: editColor });
-    setEditingId(null);
-    toast.success("הקטגוריה עודכנה");
+    if (!editingId || draft?.pending || !editName.trim()) return;
+    const saved = await edits.save(editingId, (value) => onUpdate(editingId, { ...value, name: value.name.trim() }));
+    if (saved) {
+      setEditingId(null);
+      restoreFocus(editingId);
+      toast.success("הקטגוריה עודכנה");
+    } else {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) editInput.current?.focus();
+      });
+    }
   };
 
   const handleAdd = async () => {
-    if (!newName.trim()) return;
-    await onAdd(newName.trim(), newIcon, newColor);
-    setNewName("");
-    setNewIcon("🛒");
-    setNewColor("#6366f1");
-    setShowAddForm(false);
-    toast.success("קטגוריה חדשה נוספה");
+    if (!newDraft?.value.name.trim() || newDraft.pending) return;
+    if (await edits.save("new", (value) => onAdd(value.name.trim(), value.icon, value.color))) {
+      requestAnimationFrame(() => addButton.current?.focus());
+      toast.success("קטגוריה חדשה נוספה");
+    } else {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) addInput.current?.focus();
+      });
+    }
+  };
+
+  const cancelAdd = () => {
+    if (newDraft?.pending) return;
+    edits.cancel("new");
+    requestAnimationFrame(() => addButton.current?.focus());
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -96,7 +130,7 @@ export function CategoryManager({
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) closeManager();
       }}
     >
       <motion.div
@@ -115,7 +149,7 @@ export function CategoryManager({
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-bold text-base text-foreground">ניהול קטגוריות</h2>
           <button
-            onClick={onClose}
+            onClick={closeManager}
             className="p-2 rounded-lg hover:bg-surface-hover text-muted"
             aria-label="סגירה"
           >
@@ -139,10 +173,14 @@ export function CategoryManager({
                   /* Edit mode */
                   <div className="space-y-3">
                     <input
+                      ref={editInput}
                       type="text"
                       value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === "Enter") saveEdit(); }}
+                      onChange={(e) => changeEdit({ name: e.target.value })}
+                      onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === "Enter") void saveEdit(); if (e.key === "Escape") { e.stopPropagation(); if (!draft?.pending && editingId) { edits.cancel(editingId); setEditingId(null); restoreFocus(editingId); } } }}
+                      readOnly={draft?.pending}
+                      aria-label="שם הקטגוריה"
+                      aria-invalid={draft?.error || undefined}
                       className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                       autoFocus
                     />
@@ -151,7 +189,9 @@ export function CategoryManager({
                       {ICON_OPTIONS.map((icon) => (
                         <button
                           key={icon}
-                          onClick={() => setEditIcon(icon)}
+                          disabled={draft?.pending}
+                          onClick={() => changeEdit({ icon })}
+                          aria-pressed={editIcon === icon}
                           className={`w-8 h-8 rounded-lg text-lg flex items-center justify-center transition-colors ${
                             editIcon === icon ? "bg-primary/10 ring-2 ring-primary" : "bg-surface hover:bg-surface-hover"
                           }`}
@@ -165,26 +205,31 @@ export function CategoryManager({
                       {COLOR_OPTIONS.map((color) => (
                         <button
                           key={color}
-                          onClick={() => setEditColor(color)}
+                          disabled={draft?.pending}
+                          onClick={() => changeEdit({ color })}
                           className={`w-7 h-7 rounded-full transition-transform ${
                             editColor === color ? "ring-2 ring-offset-2 ring-offset-surface dark:ring-offset-surface ring-primary scale-110" : ""
                           }`}
                           style={{ backgroundColor: color }}
+                          aria-pressed={editColor === color}
                           aria-label={`בחר צבע ${color}`}
                         />
                       ))}
                     </div>
+                    {draft?.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("shopping.itemUpdateFailed")}</p>}
                     <div className="flex gap-2">
                       <button
+                        disabled={draft?.pending || !editName.trim()}
                         onClick={saveEdit}
-                        className="flex-1 py-2 rounded-xl gradient-primary text-white text-sm font-semibold"
+                        className="flex-1 min-h-11 rounded-xl gradient-primary text-white text-sm font-semibold disabled:opacity-50"
                       >
                         <Check className="w-4 h-4 inline ms-1" />
                         שמור
                       </button>
                       <button
-                        onClick={() => setEditingId(null)}
-                        className="px-4 py-2 rounded-xl border border-border text-muted text-sm"
+                        disabled={draft?.pending}
+                        onClick={() => { if (editingId) { edits.cancel(editingId); restoreFocus(editingId); } setEditingId(null); }}
+                        className="min-h-11 px-4 rounded-xl border border-border text-muted text-sm disabled:opacity-50"
                       >
                         ביטול
                       </button>
@@ -218,6 +263,8 @@ export function CategoryManager({
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
                       <button
+                        ref={(node) => { editButtons.current[cat.id] = node; }}
+                        disabled={Boolean(editingId && editingId !== cat.id)}
                         onClick={() => startEdit(cat)}
                         className="p-2 rounded-lg hover:bg-surface-hover text-muted min-w-[36px] min-h-[36px] flex items-center justify-center"
                         aria-label="ערוך קטגוריה"
@@ -240,17 +287,28 @@ export function CategoryManager({
         </div>
 
         {/* Add new category */}
-        {showAddForm ? (
+        {newDraft ? (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             className="mt-3 bg-background rounded-xl border border-border p-3 space-y-3"
           >
             <input
+              ref={addInput}
               type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
+              value={newDraft.value.name}
+              readOnly={newDraft.pending}
+              aria-label="שם הקטגוריה"
+              aria-invalid={newDraft.error || undefined}
+              onChange={(e) => changeNew({ name: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === "Enter") void handleAdd();
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  cancelAdd();
+                }
+              }}
               placeholder="שם הקטגוריה..."
               className="w-full px-3 py-2 rounded-lg bg-surface border border-border text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary"
               autoFocus
@@ -260,9 +318,11 @@ export function CategoryManager({
               {ICON_OPTIONS.map((icon) => (
                 <button
                   key={icon}
-                  onClick={() => setNewIcon(icon)}
+                  disabled={newDraft.pending}
+                  onClick={() => changeNew({ icon })}
+                  aria-pressed={newDraft.value.icon === icon}
                   className={`w-8 h-8 rounded-lg text-lg flex items-center justify-center transition-colors ${
-                    newIcon === icon ? "bg-primary/10 ring-2 ring-primary" : "bg-surface hover:bg-surface-hover"
+                    newDraft.value.icon === icon ? "bg-primary/10 ring-2 ring-primary" : "bg-surface hover:bg-surface-hover"
                   }`}
                 >
                   {icon}
@@ -274,27 +334,31 @@ export function CategoryManager({
               {COLOR_OPTIONS.map((color) => (
                 <button
                   key={color}
-                  onClick={() => setNewColor(color)}
+                  disabled={newDraft.pending}
+                  onClick={() => changeNew({ color })}
+                  aria-pressed={newDraft.value.color === color}
                   className={`w-7 h-7 rounded-full transition-transform ${
-                    newColor === color ? "ring-2 ring-offset-2 ring-offset-surface dark:ring-offset-surface ring-primary scale-110" : ""
+                    newDraft.value.color === color ? "ring-2 ring-offset-2 ring-offset-surface dark:ring-offset-surface ring-primary scale-110" : ""
                   }`}
                   style={{ backgroundColor: color }}
                   aria-label={`בחר צבע ${color}`}
                 />
               ))}
             </div>
+            {newDraft.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("shopping.itemUpdateFailed")}</p>}
             <div className="flex gap-2">
               <button
                 onClick={handleAdd}
-                disabled={!newName.trim()}
+                disabled={!newDraft.value.name.trim() || newDraft.pending}
                 className="flex-1 py-2 rounded-xl gradient-primary text-white text-sm font-semibold disabled:opacity-50"
               >
                 <Plus className="w-4 h-4 inline ms-1" />
                 הוסף
               </button>
               <button
-                onClick={() => setShowAddForm(false)}
-                className="px-4 py-2 rounded-xl border border-border text-muted text-sm"
+                disabled={newDraft.pending}
+                onClick={cancelAdd}
+                className="min-h-11 px-4 rounded-xl border border-border text-muted text-sm disabled:opacity-50"
               >
                 ביטול
               </button>
@@ -302,7 +366,8 @@ export function CategoryManager({
           </motion.div>
         ) : (
           <button
-            onClick={() => setShowAddForm(true)}
+            ref={addButton}
+            onClick={() => edits.start("new", { name: "", icon: "🛒", color: "#6366f1" })}
             className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 border-dashed border-border text-muted text-sm font-medium hover:border-primary hover:text-primary transition-colors"
           >
             <Plus className="w-4 h-4" />
