@@ -122,7 +122,7 @@ export const ShoppingItemCard = memo(function ShoppingItemCard({
                 className="w-full min-h-11 text-base font-medium bg-transparent border-b-2 border-primary outline-none text-foreground"
                 dir="auto"
               />
-              {draft?.error && <p id={errorId} role="alert" className="text-sm text-danger">{t("shopping.itemUpdateFailed")}</p>}
+              {draft?.error && <p id={errorId} role="alert" className="text-sm text-red-700 dark:text-red-300">{t("shopping.itemUpdateFailed")}</p>}
               <div className="flex gap-2">
                 <button type="button" disabled={draft?.pending || !draft?.value.trim()} onClick={() => void handleSaveEdit()} className="min-h-11 px-3 text-primary disabled:opacity-50">{t("common.save")}</button>
                 <button type="button" disabled={draft?.pending} onClick={cancelEdit} className="min-h-11 px-3 text-muted disabled:opacity-50">{t("common.cancel")}</button>

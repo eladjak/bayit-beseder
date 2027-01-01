@@ -197,7 +197,7 @@ export function CategoryManager({
                         />
                       ))}
                     </div>
-                    {draft?.error && <p role="alert" className="text-sm text-danger">{t("shopping.itemUpdateFailed")}</p>}
+                    {draft?.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("shopping.itemUpdateFailed")}</p>}
                     <div className="flex gap-2">
                       <button
                         disabled={draft?.pending || !editName.trim()}
@@ -318,7 +318,7 @@ export function CategoryManager({
                 />
               ))}
             </div>
-            {newDraft.error && <p role="alert" className="text-sm text-danger">{t("shopping.itemUpdateFailed")}</p>}
+            {newDraft.error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("shopping.itemUpdateFailed")}</p>}
             <div className="flex gap-2">
               <button
                 onClick={handleAdd}
