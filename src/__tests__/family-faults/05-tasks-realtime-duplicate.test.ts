@@ -1,20 +1,24 @@
-import { describe, it, expect, mock } from "vitest";
-import { createHookRuntime } from "./_hook-harness";
+import { describe, it, expect, vi } from "vitest";
 
-const runtime = createHookRuntime();
-mock.module("react", () => runtime.reactMock);
+const runtime = await vi.hoisted(async () => {
+  const { createHookRuntime } = await import("./_hook-harness");
+  return createHookRuntime();
+});
 
-let realtimeCb: ((payload: Record<string, unknown>) => void) | null = null;
-const createdRow = {
+const createdRow = vi.hoisted(() => ({
   id: "task-123",
   household_id: "hh-1",
   title: "לשטוף כלים",
   status: "pending",
   due_date: "2026-07-05",
   created_at: "2026-07-05T08:00:00Z",
-};
+}));
 
-const fakeSupabase = {
+const state = vi.hoisted(() => ({
+  realtimeCb: null as ((payload: Record<string, unknown>) => void) | null,
+}));
+
+const fakeSupabase = vi.hoisted(() => ({
   from: () => ({
     select: () => ({
       eq: () => ({
@@ -29,15 +33,16 @@ const fakeSupabase = {
   }),
   channel: () => ({
     on: (_ev: string, _cfg: unknown, cb: (p: Record<string, unknown>) => void) => {
-      realtimeCb = cb;
+      state.realtimeCb = cb;
       return { subscribe: () => ({}) };
     },
   }),
-  removeChannel: () => {},
-};
+  removeChannel: vi.fn(),
+}));
 
-mock.module("@/components/SupabaseProvider", () => ({ useSupabase: () => fakeSupabase }));
-mock.module("@/hooks/useProfile", () => ({
+vi.mock("react", () => runtime.reactMock);
+vi.mock("@/components/SupabaseProvider", () => ({ useSupabase: () => fakeSupabase }));
+vi.mock("@/hooks/useProfile", () => ({
   useProfile: () => ({ profile: { id: "u1", household_id: "hh-1" }, loading: false }),
 }));
 
@@ -52,7 +57,7 @@ describe("Fault 05: useTasks does not duplicate a newly created task when Realti
     hook.rerender();
 
     // Supabase Realtime delivers the INSERT event for the row we just created
-    realtimeCb?.({ eventType: "INSERT", new: createdRow });
+    state.realtimeCb?.({ eventType: "INSERT", new: createdRow });
     hook.rerender();
 
     expect(hook.current().tasks.filter((t) => t.id === "task-123")).toHaveLength(1);

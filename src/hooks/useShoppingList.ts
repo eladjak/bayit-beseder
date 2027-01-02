@@ -143,6 +143,8 @@ export function useShoppingList(): UseShoppingListReturn {
   const [storage, setStorage] = useState<"server" | "device">("server");
   const [retrying, setRetrying] = useState(false);
   const retryingRef = useRef(false);
+  const toggleQueueRef = useRef<Map<string, Promise<void>>>(new Map());
+  const toggleSeqRef = useRef<Map<string, number>>(new Map());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deviceItems, setDeviceItems] = useState<ShoppingItem[]>([]);
   const usingMockRef = useRef(false);
@@ -421,6 +423,8 @@ export function useShoppingList(): UseShoppingListReturn {
     if (!current) return;
     const previousChecked = current.checked;
     const nextChecked = !previousChecked;
+    const seq = (toggleSeqRef.current.get(id) ?? 0) + 1;
+    toggleSeqRef.current.set(id, seq);
 
     // Optimistic update (sync ref immediately so rapid double-taps see the new state)
     itemsRef.current = itemsRef.current.map((item) =>
@@ -433,6 +437,8 @@ export function useShoppingList(): UseShoppingListReturn {
     );
 
     const revertToggle = () => {
+      // Never roll back a newer toggle choice if this request was superseded.
+      if (toggleSeqRef.current.get(id) !== seq) return;
       itemsRef.current = itemsRef.current.map((item) =>
         item.id === id ? { ...item, checked: previousChecked } : item
       );
@@ -443,19 +449,32 @@ export function useShoppingList(): UseShoppingListReturn {
       );
     };
 
-    try {
-      const supabase = createClient();
-      const { error } = await supabase
-        .from("shopping_items")
-        .update({ checked: nextChecked })
-        .eq("id", id);
+    // Serialize DB writes per item so an older toggle can never arrive last and overwrite a newer one.
+    const prevRun = toggleQueueRef.current.get(id) ?? Promise.resolve();
+    const run = prevRun
+      .catch(() => {})
+      .then(async () => {
+        try {
+          const supabase = createClient();
+          const { error } = await supabase
+            .from("shopping_items")
+            .update({ checked: nextChecked })
+            .eq("id", id);
 
-      if (error) {
-        revertToggle();
-      }
-    } catch {
-      revertToggle();
-    }
+          if (error) {
+            revertToggle();
+          }
+        } catch {
+          revertToggle();
+        }
+      })
+      .finally(() => {
+        if (toggleQueueRef.current.get(id) === run) {
+          toggleQueueRef.current.delete(id);
+        }
+      });
+    toggleQueueRef.current.set(id, run);
+    await run;
   }, [saveToLocalStorage]);
 
   const removeItem = useCallback(async (id: string) => {

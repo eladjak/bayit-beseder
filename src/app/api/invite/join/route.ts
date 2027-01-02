@@ -157,12 +157,21 @@ export async function POST(request: NextRequest) {
 
   if (joinerUpdateError) {
     if (!existingMember) {
-      // Best-effort rollback so the joiner is not stranded in a half-joined state.
-      await serviceClient
-        .from("household_members")
-        .delete()
-        .eq("household_id", household.id)
-        .eq("user_id", user.id);
+      // Re-check profile before rolling back: a concurrent retry may have seen
+      // the inserted membership and already completed the profile update.
+      const { data: latestProfile, error: latestProfileError } = await serviceClient
+        .from("profiles")
+        .select("household_id")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!latestProfileError && latestProfile && latestProfile.household_id === null) {
+        await serviceClient
+          .from("household_members")
+          .delete()
+          .eq("household_id", household.id)
+          .eq("user_id", user.id);
+      }
     }
     console.error("[invite/join] Failed to update joiner profile:", joinerUpdateError);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });

@@ -110,6 +110,12 @@ export function createHookRuntime() {
           for (const e of effects) {
             if (e?.cleanup) e.cleanup();
           }
+          states.length = 0;
+          refs.length = 0;
+          memos.length = 0;
+          effects.length = 0;
+          pendingEffects = [];
+          renderFn = null;
         },
       };
     },

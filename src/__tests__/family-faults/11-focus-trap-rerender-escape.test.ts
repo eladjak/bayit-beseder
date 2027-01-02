@@ -1,65 +1,66 @@
-import { describe, it, expect, mock } from "vitest";
-import { createHookRuntime } from "./_hook-harness";
+import { describe, it, expect, vi } from "vitest";
 
-const runtime = createHookRuntime();
-mock.module("react", () => runtime.reactMock);
+const runtime = await vi.hoisted(async () => {
+  const { createHookRuntime } = await import("./_hook-harness");
+  return createHookRuntime();
+});
+
+vi.mock("react", () => runtime.reactMock);
 
 describe("Fault 11: useFocusTrap does not steal focus on parent re-render and traps Tab when focus is outside", () => {
   it("keeps focus on the active input across inline onClose re-renders and traps Tab back inside", async () => {
-    const keyListeners = new Set<(e: Record<string, unknown>) => void>();
-    let focusCountBtn = 0;
-    const closeBtn = { id: "close", focus: () => { focusCountBtn++; doc.activeElement = closeBtn; } };
-    const textInput = { id: "input", focus: () => { doc.activeElement = textInput; } };
-    const outsideEl = { id: "outside", focus: () => { doc.activeElement = outsideEl; } };
+    vi.useFakeTimers();
+    const container = document.createElement("div");
+    const closeBtn = document.createElement("button");
+    closeBtn.id = "close";
+    const textInput = document.createElement("input");
+    textInput.id = "input";
+    const outsideEl = document.createElement("button");
+    outsideEl.id = "outside";
 
-    const container = {
-      querySelectorAll: () => [closeBtn, textInput],
-      contains: (el: unknown) => el === closeBtn || el === textInput || el === container,
-    };
-    const doc: Record<string, unknown> = {
-      activeElement: outsideEl,
-      addEventListener: (ev: string, fn: (e: Record<string, unknown>) => void) => {
-        if (ev === "keydown") keyListeners.add(fn);
-      },
-      removeEventListener: (ev: string, fn: (e: Record<string, unknown>) => void) => {
-        if (ev === "keydown") keyListeners.delete(fn);
-      },
-    };
-    (globalThis as Record<string, unknown>).HTMLElement = class {};
-    (globalThis as Record<string, unknown>).document = doc;
-    const origSetTimeout = globalThis.setTimeout;
-    (globalThis as Record<string, unknown>).setTimeout = ((fn: () => void) => { fn(); return 1; }) as unknown as typeof setTimeout;
-    (globalThis as Record<string, unknown>).clearTimeout = () => {};
+    container.appendChild(closeBtn);
+    container.appendChild(textInput);
+    document.body.appendChild(container);
+    document.body.appendChild(outsideEl);
+
+    const focusSpy = vi.spyOn(closeBtn, "focus");
+    outsideEl.focus();
 
     try {
       const { useFocusTrap } = await import("@/hooks/useFocusTrap");
       const hook = runtime.mount(() => {
         // Inline arrow onClose — exactly what modals pass on every render
         const ref = useFocusTrap<HTMLDivElement>(true, () => {});
-        (ref as { current: unknown }).current = container;
+        (ref as { current: HTMLDivElement | null }).current = container;
         return ref;
       });
+      vi.runAllTimers();
 
       // After initial mount, user moves focus into textInput and types (causing parent re-render)
       textInput.focus();
-      const focusesBeforeRerender = focusCountBtn;
+      const focusesBeforeRerender = focusSpy.mock.calls.length;
       hook.rerender();
+      vi.runAllTimers();
 
       // Re-render MUST NOT steal focus back to closeBtn!
-      expect(doc.activeElement).toBe(textInput);
-      expect(focusCountBtn).toBe(focusesBeforeRerender);
+      expect(document.activeElement).toBe(textInput);
+      expect(focusSpy.mock.calls.length).toBe(focusesBeforeRerender);
 
       // If focus somehow lands outside container (e.g. body) and user presses Tab, trap pulls it to first focusable
       outsideEl.focus();
-      let prevented = false;
-      for (const fn of keyListeners) {
-        fn({ key: "Tab", shiftKey: false, preventDefault: () => { prevented = true; } });
-      }
-      expect(prevented).toBe(true);
-      expect(doc.activeElement).toBe(closeBtn);
+      const tabEvent = new KeyboardEvent("keydown", {
+        key: "Tab",
+        shiftKey: false,
+        cancelable: true,
+      });
+      document.dispatchEvent(tabEvent);
+      expect(tabEvent.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(closeBtn);
       hook.unmount();
     } finally {
-      globalThis.setTimeout = origSetTimeout;
+      container.remove();
+      outsideEl.remove();
+      vi.useRealTimers();
     }
   });
 });

@@ -983,9 +983,9 @@
   "closeLabel": "Close"
  },
  "offline": {
-  "title": "Offline — changes will be saved",
-  "subtitle": "Changes will sync when you're back online",
-  "pendingActions": "{count} actions waiting to sync",
+  "title": "You are offline",
+  "subtitle": "Changes are not saved while offline. Try again when connected.",
+  "pendingActions": "{count} actions on this device have not been saved",
   "dismiss": "Dismiss offline notice",
   "description": "Check your WiFi or mobile data connection and try again.",
   "retry": "Try again",

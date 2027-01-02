@@ -1,42 +1,29 @@
-import { describe, it, expect, mock, beforeEach } from "vitest";
-import { createHookRuntime } from "./_hook-harness";
+import { readFileSync } from "node:fs";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const runtime = createHookRuntime();
-mock.module("react", () => runtime.reactMock);
+const runtime = await vi.hoisted(async () => {
+  const { createHookRuntime } = await import("./_hook-harness");
+  return createHookRuntime();
+});
 
-const store = new Map<string, string>();
-const listeners = new Map<string, Set<() => void>>();
-
-function setupWindow() {
-  store.clear();
-  listeners.clear();
-  (globalThis as Record<string, unknown>).localStorage = {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, v); },
-    removeItem: (k: string) => { store.delete(k); },
-  };
-  (globalThis as Record<string, unknown>).navigator = { onLine: false };
-  (globalThis as Record<string, unknown>).window = {
-    addEventListener: (ev: string, fn: () => void) => {
-      if (!listeners.has(ev)) listeners.set(ev, new Set());
-      listeners.get(ev)!.add(fn);
-    },
-    removeEventListener: (ev: string, fn: () => void) => {
-      listeners.get(ev)?.delete(fn);
-    },
-    setTimeout: (fn: () => void) => { fn(); return 1; },
-    clearTimeout: () => {},
-  };
-}
+vi.mock("react", () => runtime.reactMock);
 
 describe("Fault 01: useOfflineQueue preserves newly queued actions during sync and prevents double-processing", () => {
-  beforeEach(() => setupWindow());
+  beforeEach(() => {
+    localStorage.clear();
+    Object.defineProperty(navigator, "onLine", {
+      value: false,
+      configurable: true,
+    });
+  });
 
   it("does not lose an action queued while processQueue is mid-flight, and does not run the same action twice", async () => {
     const { useOfflineQueue } = await import("@/hooks/useOfflineQueue");
     const processed: string[] = [];
     let releaseFirst!: () => void;
-    const firstBlocked = new Promise<void>((r) => { releaseFirst = r; });
+    const firstBlocked = new Promise<void>((r) => {
+      releaseFirst = r;
+    });
 
     const hook = runtime.mount(() =>
       useOfflineQueue(async (action) => {
@@ -64,10 +51,32 @@ describe("Fault 01: useOfflineQueue preserves newly queued actions during sync a
     // a1 must have been executed only ONCE (not duplicated by run2)
     expect(processed.filter((id) => id === a1.id)).toHaveLength(1);
     // a2 must NOT have been wiped out — either still queued or already processed
-    const stillQueued = JSON.parse(store.get("bayit-offline-queue") ?? "[]") as Array<{ id: string }>;
+    const stillQueued = JSON.parse(
+      localStorage.getItem("bayit-offline-queue") ?? "[]"
+    ) as Array<{ id: string }>;
     const a2AccountedFor =
       processed.includes(a2.id) || stillQueued.some((item) => item.id === a2.id);
     expect(a2AccountedFor).toBe(true);
     hook.unmount();
+  });
+
+  it("keeps offline banner copy truthful and does not promise automatic sync while queue is unwired", () => {
+    const he = JSON.parse(
+      readFileSync("src/lib/i18n/dictionaries/he.json", "utf8")
+    ) as { offline: Record<string, string> };
+    const en = JSON.parse(
+      readFileSync("src/lib/i18n/dictionaries/en.json", "utf8")
+    ) as { offline: Record<string, string> };
+
+    expect(he.offline.title).not.toContain("יישמרו");
+    expect(he.offline.subtitle).not.toContain("יישמרו");
+    expect(he.offline.pendingActions).not.toContain("לסנכרון");
+
+    expect(en.offline.title.toLowerCase()).not.toContain("will be saved");
+    expect(en.offline.subtitle.toLowerCase()).not.toContain("will sync");
+    expect(en.offline.pendingActions.toLowerCase()).not.toContain("waiting to sync");
+
+    const indicatorSrc = readFileSync("src/components/offline-indicator.tsx", "utf8");
+    expect(indicatorSrc).not.toContain("bayit-offline-queue");
   });
 });

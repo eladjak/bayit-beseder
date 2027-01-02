@@ -116,6 +116,21 @@ export async function PATCH(request: NextRequest) {
   }
 
   if (action === "setMeal") {
+    if (mealId) {
+      const { data: ownedMeal, error: mealLookupError } = await supabase
+        .from("meals")
+        .select("id")
+        .eq("id", mealId)
+        .eq("household_id", session.householdId)
+        .maybeSingle();
+      if (mealLookupError) {
+        return NextResponse.json({ error: mealLookupError.message }, { status: 500 });
+      }
+      if (!ownedMeal) {
+        return NextResponse.json({ error: "הארוחה לא נמצאה" }, { status: 404 });
+      }
+    }
+
     const { error } = await supabase
       .from("meal_plan")
       .upsert(
