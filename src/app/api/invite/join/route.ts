@@ -126,25 +126,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Household owner not found" }, { status: 404 });
   }
 
-  if (memberList.some((m) => m.user_id === user.id)) {
+  const existingMember = memberList.find((m) => m.user_id === user.id);
+  if (existingMember?.role === "owner") {
     return NextResponse.json({ error: "cannot_join_own_household" }, { status: 409 });
   }
 
-  if (memberList.length >= MAX_HOUSEHOLD_MEMBERS) {
+  if (!existingMember && memberList.length >= MAX_HOUSEHOLD_MEMBERS) {
     return NextResponse.json({ error: "household_full" }, { status: 409 });
   }
 
-  const { error: memberError } = await serviceClient
-    .from("household_members")
-    .insert({
-      household_id: household.id,
-      user_id: user.id,
-      role: "member",
-    });
+  if (!existingMember) {
+    const { error: memberError } = await serviceClient
+      .from("household_members")
+      .insert({
+        household_id: household.id,
+        user_id: user.id,
+        role: "member",
+      });
 
-  if (memberError) {
-    console.error("[invite/join] Failed to add member:", memberError);
-    return NextResponse.json({ error: "Failed to join household" }, { status: 500 });
+    if (memberError) {
+      console.error("[invite/join] Failed to add member:", memberError);
+      return NextResponse.json({ error: "Failed to join household" }, { status: 500 });
+    }
   }
 
   const { error: joinerUpdateError } = await serviceClient
@@ -153,6 +156,14 @@ export async function POST(request: NextRequest) {
     .eq("id", user.id);
 
   if (joinerUpdateError) {
+    if (!existingMember) {
+      // Best-effort rollback so the joiner is not stranded in a half-joined state.
+      await serviceClient
+        .from("household_members")
+        .delete()
+        .eq("household_id", household.id)
+        .eq("user_id", user.id);
+    }
     console.error("[invite/join] Failed to update joiner profile:", joinerUpdateError);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }

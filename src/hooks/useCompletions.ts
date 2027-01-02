@@ -91,8 +91,9 @@ export function useCompletions(
         setCompletions(data ?? []);
       }
     } catch {
-      setCompletions([]);
-      setError(null);
+      // Keep previously loaded completions and expose the failed read when offline.
+      setError("Unable to load completions");
+      setLoadError("Unable to load completions");
     } finally {
       setLoading(false);
     }

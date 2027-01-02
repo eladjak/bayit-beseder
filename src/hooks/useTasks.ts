@@ -119,7 +119,9 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
           (payload) => {
             if (payload.eventType === "INSERT") {
               const newTask = payload.new as TaskRow;
-              setTasks((prev) => [newTask, ...prev]);
+              setTasks((prev) =>
+                prev.some((t) => t.id === newTask.id) ? prev : [newTask, ...prev]
+              );
             } else if (payload.eventType === "UPDATE") {
               const updated = payload.new as TaskRow;
               setTasks((prev) =>
@@ -161,9 +163,10 @@ export function useTasks(options: UseTasksOptions = {}): UseTasksReturn {
           return null;
         }
 
-        // Always update local state immediately (optimistic).
-        // Realtime will deduplicate via the UPDATE handler.
-        setTasks((prev) => [data, ...prev]);
+        // Always update local state immediately (optimistic); dedupe against Realtime INSERT.
+        setTasks((prev) =>
+          prev.some((t) => t.id === data.id) ? prev : [data, ...prev]
+        );
         return data;
       } catch {
         return null;

@@ -417,39 +417,44 @@ export function useShoppingList(): UseShoppingListReturn {
       return;
     }
 
-    // Optimistic update
+    const current = itemsRef.current.find((item) => item.id === id);
+    if (!current) return;
+    const previousChecked = current.checked;
+    const nextChecked = !previousChecked;
+
+    // Optimistic update (sync ref immediately so rapid double-taps see the new state)
+    itemsRef.current = itemsRef.current.map((item) =>
+      item.id === id ? { ...item, checked: nextChecked } : item
+    );
     setItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, checked: !item.checked } : item
+        item.id === id ? { ...item, checked: nextChecked } : item
       )
     );
 
+    const revertToggle = () => {
+      itemsRef.current = itemsRef.current.map((item) =>
+        item.id === id ? { ...item, checked: previousChecked } : item
+      );
+      setItems((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, checked: previousChecked } : item
+        )
+      );
+    };
+
     try {
       const supabase = createClient();
-      // Read current state from the ref to avoid stale closure issues on rapid toggles
-      const current = itemsRef.current.find((item) => item.id === id);
-      if (!current) return;
-
       const { error } = await supabase
         .from("shopping_items")
-        .update({ checked: !current.checked })
+        .update({ checked: nextChecked })
         .eq("id", id);
 
       if (error) {
-        // Revert optimistic update
-        setItems((prev) =>
-          prev.map((item) =>
-            item.id === id ? { ...item, checked: !item.checked } : item
-          )
-        );
+        revertToggle();
       }
     } catch {
-      // Revert optimistic update
-      setItems((prev) =>
-        prev.map((item) =>
-          item.id === id ? { ...item, checked: !item.checked } : item
-        )
-      );
+      revertToggle();
     }
   }, [saveToLocalStorage]);
 
@@ -463,9 +468,15 @@ export function useShoppingList(): UseShoppingListReturn {
       return;
     }
 
-    // Optimistic update
-    const previousItems = itemsRef.current;
+    // Optimistic update — restore only the removed item on failure so concurrent Realtime additions survive
+    const removedItem = itemsRef.current.find((item) => item.id === id);
+    itemsRef.current = itemsRef.current.filter((item) => item.id !== id);
     setItems((prev) => prev.filter((item) => item.id !== id));
+
+    const restoreRemoved = () => {
+      if (!removedItem) return;
+      setItems((prev) => (prev.some((i) => i.id === removedItem.id) ? prev : [removedItem, ...prev]));
+    };
 
     try {
       const supabase = createClient();
@@ -475,10 +486,10 @@ export function useShoppingList(): UseShoppingListReturn {
         .eq("id", id);
 
       if (error) {
-        setItems(previousItems);
+        restoreRemoved();
       }
     } catch {
-      setItems(previousItems);
+      restoreRemoved();
     }
   }, [saveToLocalStorage]);
 
@@ -532,9 +543,19 @@ export function useShoppingList(): UseShoppingListReturn {
       return;
     }
 
-    // Optimistic update
-    const previousItems = itemsRef.current;
+    // Optimistic update — restore only removed checked items on failure
+    const removedChecked = itemsRef.current.filter((item) => item.checked);
+    itemsRef.current = itemsRef.current.filter((item) => !item.checked);
     setItems((prev) => prev.filter((item) => !item.checked));
+
+    const restoreChecked = () => {
+      if (removedChecked.length === 0) return;
+      setItems((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id));
+        const missing = removedChecked.filter((i) => !existingIds.has(i.id));
+        return missing.length ? [...prev, ...missing] : prev;
+      });
+    };
 
     try {
       const supabase = createClient();
@@ -542,7 +563,7 @@ export function useShoppingList(): UseShoppingListReturn {
       // Get current user's household_id
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        setItems(previousItems);
+        restoreChecked();
         return;
       }
 
@@ -553,7 +574,7 @@ export function useShoppingList(): UseShoppingListReturn {
         .single();
 
       if (!profile?.household_id) {
-        setItems(previousItems);
+        restoreChecked();
         return;
       }
 
@@ -564,10 +585,10 @@ export function useShoppingList(): UseShoppingListReturn {
         .eq("checked", true);
 
       if (error) {
-        setItems(previousItems);
+        restoreChecked();
       }
     } catch {
-      setItems(previousItems);
+      restoreChecked();
     }
   }, [items, saveToLocalStorage]);
 

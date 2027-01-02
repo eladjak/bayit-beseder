@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, Camera, X, Send, Loader2 } from "lucide-react";
 import { haptic } from "@/lib/haptics";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useTranslation } from "@/hooks/useTranslation";
+import { getNextStarRating } from "@/lib/star-rating-keys";
 
 interface TaskCompletionModalProps {
   taskTitle: string;
@@ -24,7 +25,8 @@ export function TaskCompletionModal({
   onClose,
   onSubmit,
 }: TaskCompletionModalProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const starRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const focusRef = useFocusTrap<HTMLDivElement>(isOpen, onClose);
   const [rating, setRating] = useState(0);
   const [hoveredStar, setHoveredStar] = useState(0);
@@ -147,6 +149,7 @@ export function TaskCompletionModal({
                   return (
                     <motion.button
                       key={star}
+                      ref={(el) => { starRefs.current[star] = el; }}
                       role="radio"
                       aria-checked={rating === star}
                       tabIndex={rating === star || (rating === 0 && star === 1) ? 0 : -1}
@@ -154,14 +157,11 @@ export function TaskCompletionModal({
                       onMouseEnter={() => setHoveredStar(star)}
                       onMouseLeave={() => setHoveredStar(0)}
                       onKeyDown={(e) => {
-                        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+                        const next = getNextStarRating(e.key, star, locale !== "en");
+                        if (next !== null) {
                           e.preventDefault();
-                          const next = Math.max(1, star - 1);
                           handleStarClick(next);
-                        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-                          e.preventDefault();
-                          const next = Math.min(5, star + 1);
-                          handleStarClick(next);
+                          starRefs.current[next]?.focus();
                         } else if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
                           handleStarClick(star);

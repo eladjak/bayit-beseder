@@ -9,8 +9,11 @@ export function getRelativeDate(completedAt: string, now: Date = new Date()): st
   if (completedDateStr === todayStr) return "היום";
   if (completedDateStr === addDaysStr(todayStr, -1)) return "אתמול";
 
-  const diffMs = now.getTime() - completed.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const toUtcDay = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  const diffDays = Math.round((toUtcDay(todayStr) - toUtcDay(completedDateStr)) / 86_400_000);
 
   if (diffDays < 7) return `לפני ${diffDays} ימים`;
   if (diffDays < 30) {

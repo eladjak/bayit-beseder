@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 export interface QueuedAction {
   id: string;
@@ -23,7 +23,11 @@ function loadQueue(): QueuedAction[] {
 
 function saveQueue(queue: QueuedAction[]) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  try {
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+  } catch {
+    // Private browsing or storage quota exceeded
+  }
 }
 
 function generateId(): string {
@@ -43,6 +47,7 @@ export function useOfflineQueue(
   processAction?: (action: QueuedAction) => Promise<boolean>
 ) {
   const [queue, setQueue] = useState<QueuedAction[]>(() => loadQueue());
+  const processingRef = useRef(false);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof window !== "undefined" ? navigator.onLine : true
   );
@@ -85,23 +90,32 @@ export function useOfflineQueue(
   );
 
   const processQueue = useCallback(async () => {
-    if (!processAction) return;
+    if (!processAction || processingRef.current) return;
     const current = loadQueue();
     if (current.length === 0) return;
 
-    const remaining: QueuedAction[] = [];
-    for (const action of current) {
-      try {
-        const success = await processAction(action);
-        if (!success) {
-          remaining.push(action);
+    processingRef.current = true;
+    try {
+      const processedIds = new Set(current.map((a) => a.id));
+      const failed: QueuedAction[] = [];
+      for (const action of current) {
+        try {
+          const success = await processAction(action);
+          if (!success) {
+            failed.push(action);
+          }
+        } catch {
+          failed.push(action);
         }
-      } catch {
-        remaining.push(action);
       }
+      // Preserve any actions queued while this batch was in flight.
+      const newlyQueued = loadQueue().filter((a) => !processedIds.has(a.id));
+      const merged = [...failed, ...newlyQueued];
+      setQueue(merged);
+      saveQueue(merged);
+    } finally {
+      processingRef.current = false;
     }
-    setQueue(remaining);
-    saveQueue(remaining);
   }, [processAction]);
 
   // Auto-process queue when coming back online

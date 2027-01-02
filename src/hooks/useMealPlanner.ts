@@ -125,11 +125,12 @@ export function useMealPlanner(): UseMealPlannerReturn {
 
   const setDayNote = useCallback(
     async (date: string, note: string | null) => {
-      await fetch("/api/meals/plan/day", {
+      const res = await fetch("/api/meals/plan/day", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date, action: "note", note }),
       });
+      if (!res.ok) throw new Error("לא הצלחנו לשמור את ההערה. אפשר לנסות שוב.");
       await refetch();
     },
     [refetch]

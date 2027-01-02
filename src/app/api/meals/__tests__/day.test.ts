@@ -37,7 +37,7 @@ describe("PATCH /api/meals/plan/day", () => {
     const uuid = "11111111-1111-4111-8111-111111111111";
     const res = await PATCH(patchRequest({ date: "2026-09-27", action: "setMeal", mealId: uuid }));
     expect(res.status).toBe(200);
-    const call = mock.__calls.find((c) => c.table === "meal_plan" && c.op === "update");
+    const call = mock.__calls.find((c) => c.table === "meal_plan" && c.op === "upsert");
     expect(call?.args[0]).toMatchObject({ meal_id: uuid, status: "planned" });
   });
 
@@ -45,7 +45,7 @@ describe("PATCH /api/meals/plan/day", () => {
     const { PATCH } = await import("../plan/day/route");
     const res = await PATCH(patchRequest({ date: "2026-09-27", action: "cooked" }));
     expect(res.status).toBe(200);
-    const call = mock.__calls.find((c) => c.table === "meal_plan" && c.op === "update");
+    const call = mock.__calls.find((c) => c.table === "meal_plan" && c.op === "upsert");
     expect(call?.args[0]).toMatchObject({ status: "cooked" });
   });
 
