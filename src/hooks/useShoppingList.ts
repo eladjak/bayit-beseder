@@ -143,6 +143,7 @@ export function useShoppingList(): UseShoppingListReturn {
   const [storage, setStorage] = useState<"server" | "device">("server");
   const [retrying, setRetrying] = useState(false);
   const retryingRef = useRef(false);
+  const toggleSavedRef = useRef<Map<string, boolean>>(new Map());
   const toggleQueueRef = useRef<Map<string, Promise<void>>>(new Map());
   const toggleSeqRef = useRef<Map<string, number>>(new Map());
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -421,8 +422,9 @@ export function useShoppingList(): UseShoppingListReturn {
 
     const current = itemsRef.current.find((item) => item.id === id);
     if (!current) return;
-    const previousChecked = current.checked;
-    const nextChecked = !previousChecked;
+    const nextChecked = !current.checked;
+    // With no write on its way, what is on the screen is what the database holds.
+    if (!toggleQueueRef.current.has(id)) toggleSavedRef.current.set(id, current.checked);
     const seq = (toggleSeqRef.current.get(id) ?? 0) + 1;
     toggleSeqRef.current.set(id, seq);
 
@@ -439,12 +441,14 @@ export function useShoppingList(): UseShoppingListReturn {
     const revertToggle = () => {
       // Never roll back a newer toggle choice if this request was superseded.
       if (toggleSeqRef.current.get(id) !== seq) return;
+      // Go back to the last value the database confirmed, not to an earlier tap that also failed.
+      const savedChecked = toggleSavedRef.current.get(id) ?? !nextChecked;
       itemsRef.current = itemsRef.current.map((item) =>
-        item.id === id ? { ...item, checked: previousChecked } : item
+        item.id === id ? { ...item, checked: savedChecked } : item
       );
       setItems((prev) =>
         prev.map((item) =>
-          item.id === id ? { ...item, checked: previousChecked } : item
+          item.id === id ? { ...item, checked: savedChecked } : item
         )
       );
     };
@@ -463,6 +467,8 @@ export function useShoppingList(): UseShoppingListReturn {
 
           if (error) {
             revertToggle();
+          } else {
+            toggleSavedRef.current.set(id, nextChecked);
           }
         } catch {
           revertToggle();

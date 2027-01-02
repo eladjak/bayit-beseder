@@ -156,23 +156,8 @@ export async function POST(request: NextRequest) {
     .eq("id", user.id);
 
   if (joinerUpdateError) {
-    if (!existingMember) {
-      // Re-check profile before rolling back: a concurrent retry may have seen
-      // the inserted membership and already completed the profile update.
-      const { data: latestProfile, error: latestProfileError } = await serviceClient
-        .from("profiles")
-        .select("household_id")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (!latestProfileError && latestProfile && latestProfile.household_id === null) {
-        await serviceClient
-          .from("household_members")
-          .delete()
-          .eq("household_id", household.id)
-          .eq("user_id", user.id);
-      }
-    }
+    // Keep the membership. A retry finds it and only completes the profile. Deleting it here could
+    // remove a membership that a parallel retry has just completed.
     console.error("[invite/join] Failed to update joiner profile:", joinerUpdateError);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }

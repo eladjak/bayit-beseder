@@ -113,7 +113,7 @@ describe("Fault 04: POST /api/invite/join recovers instead of permanently lockin
     ];
   });
 
-  it("rolls back member insert on profile update failure so retry succeeds instead of 409 cannot_join_own_household", async () => {
+  it("keeps the membership when the profile update fails, so a retry completes it instead of 409 cannot_join_own_household", async () => {
     const { POST } = await import("@/app/api/invite/join/route");
 
     // Attempt 1: profile update fails transiently

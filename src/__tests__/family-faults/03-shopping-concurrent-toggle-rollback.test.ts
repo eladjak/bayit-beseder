@@ -177,4 +177,22 @@ describe("Fault 03: useShoppingList concurrent toggle and rollback safety", () =
     expect(hook.current().items.find((i) => i.id === "milk")?.checked).toBe(true);
     hook.unmount();
   });
+
+  it("returns to the value the database holds when both rapid taps fail", async () => {
+    const { useShoppingList } = await import("@/hooks/useShoppingList");
+    const hook = runtime.mount(() => useShoppingList());
+    await Promise.resolve();
+    await Promise.resolve();
+    hook.rerender();
+    state.onUpdate = async () => ({ error: { message: "offline" } });
+
+    const t1 = hook.current().toggleItem("milk");
+    hook.rerender();
+    const t2 = hook.current().toggleItem("milk");
+    await Promise.all([t1, t2]);
+    hook.rerender();
+
+    expect(hook.current().items.find((i) => i.id === "milk")?.checked).toBe(false);
+    hook.unmount();
+  });
 });
