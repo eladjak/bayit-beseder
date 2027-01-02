@@ -10,7 +10,7 @@
  * + animation logic) out of the initial page load.
  *
  * The text sections are rendered on the server too, so search engines and
- * people on a slow phone get them; only the floating buttons and the chat are
+ * people on a slow phone get them; only the floating buttons are
  * browser-only.
  *
  * This is the correct Next.js App Router pattern for ssr:false dynamic imports.
@@ -51,14 +51,6 @@ export const PulsingCtaButton = dynamic(
   () =>
     import("@/components/landing/landing-interactive").then((m) => ({
       default: m.PulsingCtaButton,
-    })),
-  { ssr: false }
-);
-
-export const FaqChat = dynamic(
-  () =>
-    import("@/components/landing/faq-chat").then((m) => ({
-      default: m.FaqChat,
     })),
   { ssr: false }
 );
