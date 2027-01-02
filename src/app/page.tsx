@@ -1,384 +1,128 @@
 import Link from "next/link";
-import Image from "next/image";
 import type { Metadata } from "next";
+import { FaqChat } from "@/components/landing/landing-dynamics";
+import { Laundry, Line, Photo } from "@/components/landing/Laundry";
+import styles from "@/components/landing/laundry.module.css";
 
-// Dynamic imports live in landing-dynamics.tsx (a Client Component).
-// ssr:false is only valid inside Client Components in the App Router.
-import {
-  SocialProofSection,
-  FloatingCta,
-  AnimatedFeatureCard,
-  AnimatedHowItWorksSection,
-  FaqChat,
-  StickyCta,
-} from "@/components/landing/landing-dynamics";
-
+const title = "בית בסדר | חלוקת משימות בבית ורשימת קניות משותפת";
+const description =
+  "בית בסדר היא אפליקציה בעברית לזוגות, למשפחות ולשותפים לדירה. מחלקים את משימות הבית, מתכננים את השבוע ומנהלים רשימת קניות משותפת מהטלפון.";
+const url = "https://www.bayitbeseder.com/";
+const image = url + "laundry/share.jpg";
 export const metadata: Metadata = {
-  title: "בית בסדר: ניהול הבית ביחד, בכיף",
-  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים. חלוקת תורנויות חכמה, תכנון שבועי, רשימת קניות משותפת וגיימיפיקציה!",
-  keywords: [
-    "ניהול בית",
-    "ניהול משק בית",
-    "אפליקציית ניהול משק בית",
-    "חלוקת תורנויות",
-    "חלוקת משימות בית",
-    "תכנון שבועי",
-    "ניקיון הבית",
-    "ארגון הבית",
-    "שלום בית",
-    "זוגות",
-    "משפחה",
-    "אפליקציה עברית",
-    "בית בסדר",
+  title: { absolute: title },
+  description,
+  alternates: { canonical: url },
+  openGraph: {
+    title,
+    description,
+    url,
+    locale: "he_IL",
+    images: [
+      { url: image, width: 1200, height: 630, alt: "סל הכביסה של בית בסדר" },
+    ],
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
+};
+const links = [
+  ["/blog", "טיפים לניהול הבית"],
+  ["/about", "אודות"],
+  ["/privacy", "מדיניות פרטיות"],
+  ["/terms", "תנאי שימוש"],
+  ["/contact", "צור קשר"],
+  [
+    "mailto:contact@bayitbeseder.com?subject=משוב%20על%20בית%20בסדר",
+    "שלחו משוב במייל",
   ],
-  alternates: { canonical: "https://www.bayitbeseder.com" },
-};
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "בית בסדר",
-  alternateName: "Bayit Beseder",
-  url: "https://www.bayitbeseder.com",
-  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים: חלוקת תורנויות, תכנון שבועי, רשימת קניות משותפת ונקודות על משימות שסיימתם",
-  applicationCategory: "LifestyleApplication",
-  operatingSystem: "Web, Android, iOS",
-  browserRequirements: "Requires JavaScript. Requires HTML5.",
-  inLanguage: "he",
-  isAccessibleForFree: true,
-  keywords: "ניהול בית, ניהול משק בית, חלוקת תורנויות, חלוקת משימות בית, תכנון שבועי, ניקיון הבית, ארגון הבית, זוגות, משפחה, אפליקציה עברית",
-  offers: {
-    "@type": "AggregateOffer",
-    lowPrice: "0",
-    highPrice: "19",
-    priceCurrency: "ILS",
-    offerCount: "2",
-    availability: "https://schema.org/InStock",
-  },
-  featureList: [
-    "ניהול משימות תחזוקת הבית",
-    "חלוקת תורנויות חכמה בין בני הבית",
-    "תכנון שבועי חכם",
-    "רשימת קניות משותפת",
-    "נקודות, רצפים והישגים",
-    "אינטגרציה עם WhatsApp",
-    "אינטגרציה עם Google Calendar",
-    "מצב פסח",
-    "ניהול לפי אזורים בבית",
-    "עובד כאפליקציה מהנייד, בלי הורדה",
-  ],
-  screenshot: "https://www.bayitbeseder.com/illustrations/app-mockup.jpg",
-  image: "https://www.bayitbeseder.com/og-image.jpg",
-  creator: {
-    "@type": "Organization",
-    name: "בית בסדר",
-    url: "https://www.bayitbeseder.com",
-    logo: {
-      "@type": "ImageObject",
-      url: "https://www.bayitbeseder.com/icons/icon-192.png",
-    },
-  },
-};
-
-const faqStructuredData = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: [
-    {
-      "@type": "Question",
-      name: "האם האפליקציה בחינם?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "כן. ניהול המשימות ורשימת הקניות המשותפת חינמיים לגמרי, בלי הגבלת זמן. יכולות AI מתקדמות (תכנון שבועי חכם, סטטיסטיקה מלאה ועוד) זמינות במסלול Plus ב-19₪ לחודש למשק בית, עם 30 יום ניסיון חינם.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "האם צריך להוריד אפליקציה מהחנות?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "לא! בית בסדר עובדת ישר מהדפדפן. אפשר גם להוסיף סמל למסך הבית בטלפון, ואז היא נפתחת כמו כל אפליקציה.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "איך עובד שיתוף הבית עם הפרטנר/ית?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "אחרי ההרשמה שולחים הזמנה בוואטסאפ בלחיצה אחת. אחרי שהצד השני מצטרף, שניכם רואים מיד את אותן משימות, קניות ונקודות.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "מה עם פרטיות? המידע שלנו בטוח?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "המידע נשמר אצל ספק ענן מוכר ועובר מוצפן. אנחנו לא מוכרים מידע ולא מפרסמים אותו. הנתונים של הבית מוצגים רק למי שחבר בו.",
-      },
-    },
-    {
-      "@type": "Question",
-      name: "האם זה עובד גם למשפחות, שותפים וילדים?",
-      acceptedAnswer: {
-        "@type": "Answer",
-        text: "בהחלט! בית בסדר מתאים לזוגות, למשפחות עם ילדים, לשותפים לדירה וגם למי שגר לבד. בהרשמה בוחרים את סוג הבית, והאפליקציה מתאימה את עצמה, כולל מצב ידידותי לילדים. כל אחד בבית רואה את חלקו ותורם.",
-      },
-    },
-  ],
-};
-
-const websiteLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "בית בסדר",
-  alternateName: "Bayit Beseder",
-  url: "https://www.bayitbeseder.com",
-  inLanguage: "he",
-  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים",
-  publisher: {
-    "@type": "Organization",
-    name: "בית בסדר",
-    url: "https://www.bayitbeseder.com",
-  },
-};
-
-const webPageLd = {
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  name: "בית בסדר: ניהול הבית ביחד, בכיף",
-  url: "https://www.bayitbeseder.com",
-  inLanguage: "he",
-  datePublished: "2026-03-01",
-  dateModified: "2026-06-12",
-  isPartOf: {
-    "@type": "WebSite",
-    name: "בית בסדר",
-    url: "https://www.bayitbeseder.com",
-  },
-  primaryImageOfPage: {
-    "@type": "ImageObject",
-    url: "https://www.bayitbeseder.com/og-image.jpg",
-  },
-};
-
-const organizationLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "בית בסדר",
-  alternateName: "Bayit Beseder",
-  url: "https://www.bayitbeseder.com",
-  logo: {
-    "@type": "ImageObject",
-    url: "https://www.bayitbeseder.com/icons/icon-192.png",
-    width: 192,
-    height: 192,
-  },
-  image: "https://www.bayitbeseder.com/og-image.jpg",
-  description: "אפליקציה חינמית בעברית לניהול משק הבית לזוגות, משפחות ושותפים: חלוקת תורנויות, תכנון שבועי ונקודות על משימות שסיימתם",
-  email: "contact@bayitbeseder.com",
-  sameAs: [
-    "https://www.bayitbeseder.com",
-    "https://bayit-beseder.vercel.app",
-  ],
-  contactPoint: {
-    "@type": "ContactPoint",
-    contactType: "customer support",
-    email: "contact@bayitbeseder.com",
-    availableLanguage: ["Hebrew", "English"],
-  },
-};
+  ["https://github.com/eladjak/bayit-beseder", "הקוד ב־GitHub"],
+];
 
 export default function LandingPage() {
   return (
-    <div className="min-h-dvh bg-background" dir="rtl" lang="he">
+    <div dir="rtl" lang="he" className={styles.page}>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            name: "בית בסדר",
+            url,
+            image,
+            description,
+            inLanguage: "he",
+            applicationCategory: "LifestyleApplication",
+            offers: {
+              "@type": "Offer",
+              name: "משימות וקניות",
+              price: "0",
+              priceCurrency: "ILS",
+            },
+          }),
+        }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }}
-      />
-
-      {/* Hero Section */}
-      <header id="hero-section" data-joy-restore="landing" className="joy-landing text-foreground border-b border-border">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-12 pt-10 sm:px-6 md:grid-cols-2 md:gap-16 md:py-24">
-          <div>
-            <p className="mb-4 text-sm font-bold text-primary">בית בסדר</p>
-            <h1 className="max-w-xl text-[2.25rem] font-extrabold leading-[1.15] tracking-tight md:text-6xl">פחות לזכור.<br />יותר להיות בבית.</h1>
-            <p className="mt-5 max-w-lg text-lg leading-8 text-muted">משימות, קניות ותכנון הבית במקום אחד, לכל מי שחי בו.</p>
-            <div className="mt-7 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:gap-4">
-              <Link href="/first-week" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-7 font-bold text-white hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">בואו נתחיל</Link>
-              <Link href="/login" className="inline-flex min-h-12 items-center justify-center px-2 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">כבר יש לי חשבון</Link>
-            </div>
-          </div>
-          <div className="relative mx-auto w-full max-w-lg">
-            <Image src="/hero-illustration.jpg" alt="איור של בית" width={1376} height={768} priority sizes="(max-width: 768px) 100vw, 500px" className="w-full rounded-3xl object-cover" />
-            <div className="relative -mt-8 mx-4 rounded-2xl border border-border bg-surface p-5 shadow-lg sm:mx-8">
-              <p className="text-xs font-semibold text-muted">דוגמה לתצוגת היום</p>
-              <p className="mt-2 text-lg font-bold">מה הצעד הבא בבית?</p>
-              <p className="mt-1 text-sm text-muted">לקפל כביסה · 5 דקות</p>
-              <div className="mt-4 rounded-xl bg-background p-3 text-sm text-muted">ארוחת ערב: שקשוקה וסלט</div>
-            </div>
-          </div>
+      <Line />
+      <header id="hero-section" className={styles.scene}>
+        <Photo />
+        <div className={styles.paper}>
+          <h1>
+            מי מקפל
+            <br />
+            היום?
+          </h1>
+          <p>מחלקים את משימות הבית ורואים מה נשאר. מי ימצא את הגרב השני?</p>
+          <a className={styles.cta} href="#divide">
+            לחלוקת המשימות
+          </a>
+          <a href="/login">כבר יש לי חשבון</a>
         </div>
       </header>
-
       <main>
-      {/* Social Proof — animated stats counter */}
-      <SocialProofSection />
-
-      {/* Features */}
-      <section id="features" className="max-w-5xl mx-auto px-6 py-16">
-        <h2 className="text-2xl font-bold text-center text-foreground mb-2">
-          למה &quot;בית בסדר&quot;?
-        </h2>
-        <p className="text-center text-muted text-sm mb-10">
-          כי לנהל בית ביחד לא חייב להיות מלחמה 🏳️
-        </p>
-
-        <div className="grid md:grid-cols-3 gap-5 overflow-x-clip py-2">
-          {[
-            { icon: "✅", title: "משימות שכיף לסמן", desc: "מקבלים נקודות על משימות שסיימתם, ושומרים על רצף.", image: "/illustrations/landing/features-gamification.png" },
-            { icon: "📅", title: "שבוע שמסתדר מראש", desc: "המשימות מתחלקות על פני השבוע לפי החדרים, הימים והעומס.", image: "/illustrations/landing/features-planning.png" },
-            { icon: "🛒", title: "רשימת קניות משותפת", desc: "מי שבבית מוסיף, מי שבסופר רואה מיד. הרשימה מסודרת לפי מחלקות.", image: "/illustrations/landing/features-shopping.png" },
-            { icon: "🫓", title: "מצב פסח", desc: "רשימה מוכנה של 37 משימות ו-25 פריטים לקנייה, וספירה לאחור עד ליל הסדר." },
-            { icon: "📱", title: "עובד מהטלפון", desc: "נפתח בדפדפן, בלי הורדה מהחנות. אפשר לשים סמל על המסך." },
-            { icon: "🏠", title: "אזורים בבית", desc: "אפשר לסדר לפי חדרים. למשל, מטבח ביום ראשון וסלון ביום שני.", image: "/illustrations/landing/features-tasks.png" },
-          ].map((f, i) => (
-            <AnimatedFeatureCard
-              key={f.title}
-              icon={f.icon}
-              title={f.title}
-              desc={f.desc}
-              index={i}
-              image={f.image}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* How it works — animated */}
-      <AnimatedHowItWorksSection />
-
-      {/* Testimonials section removed (Wave-12 compliance): no real, attributed
-          reviews exist yet. The fabricated-quote component was deleted outright
-          (not just commented out) so it can't be silently re-enabled later. */}
-
-      {/* Visual break */}
-      <section className="max-w-4xl mx-auto px-6 py-8">
-        <Image
-          src="/illustrations/couple-celebration.jpg"
-          alt="זוג חוגג בית נקי ומסודר"
-          width={448}
-          height={300}
-          sizes="(max-width: 640px) 100vw, 448px"
-          className="w-full max-w-md mx-auto rounded-2xl shadow-lg"
-        />
-      </section>
-
-      {/* FAQ — chat-style interactive interface */}
-      <FaqChat />
-
-      {/* CTA */}
-      <section className="max-w-3xl mx-auto px-6 py-16 text-center">
-        <h2 className="text-2xl font-bold text-foreground mb-3">
-          מוכנים שהבית יהיה בסדר?
-        </h2>
-        <p className="text-muted mb-6">
-          חינם. בעברית. בלי הורדה. פשוט מתחילים.
-        </p>
-        <Link
-          href="/first-week"
-          className="inline-block px-10 py-4 rounded-2xl text-white font-bold text-lg shadow-xl hover:shadow-2xl transition-all hover:scale-105 active:scale-95"
-          style={{
-            background: "linear-gradient(135deg, #4F46E5, #7C3AED, #9333EA)",
-          }}
-        >
-          🏠 בואו נתחיל!
-        </Link>
-      </section>
-
-      {/* Community & Open Source Banner */}
-      <section className="bg-gradient-to-b from-primary/5 to-transparent border-y border-primary/10 py-10 px-6 text-center">
-        <div className="max-w-2xl mx-auto">
-          <p className="text-lg font-bold text-foreground mb-2">יש לכם רעיון? משהו לא עבד?</p>
-          <p className="text-sm text-muted mb-5 leading-relaxed">
-            נשמח לשמוע מכם.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
-            <a
-              href="mailto:contact@bayitbeseder.com?subject=משוב על בית בסדר"
-              className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-xl gradient-primary text-white font-semibold text-sm shadow-md shadow-primary/20 active:scale-95 transition-transform"
-            >
-              ✉️ שלחו משוב
-            </a>
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-xl border border-border text-muted font-medium text-sm hover:text-foreground transition-colors"
-            >
-              💬 צור קשר
-            </Link>
-          </div>
-        </div>
-      </section>
+        <Laundry>
+          <section className={styles.info}>
+            <h2>איך זה עובד?</h2>
+            <p>{description}</p>
+            <p>
+              מתחילים בתכנון השבוע הראשון, נרשמים ומזמינים את שאר בני הבית
+              בוואטסאפ. אפשר להירשם גם עם חשבון Google.
+            </p>
+            <p>
+              מסדרים את השבוע לפי החדרים והעומס, שומרים על רצף משימות ומוסיפים
+              קיצור דרך למסך הבית בלי להוריד אפליקציה. לקראת פסח יש גם רשימת
+              משימות, 25 פריטים לקנייה וספירה לאחור לליל הסדר.
+            </p>
+            <p>
+              ניהול המשימות ורשימת הקניות בחינם. מסלול Plus כולל תכנון שבועי חכם
+              וסטטיסטיקות ועולה 19 ₪ בחודש למשק בית.
+            </p>
+            <a href="/first-week">לתכנון השבוע הראשון</a>
+          </section>
+          <FaqChat />
+        </Laundry>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-border py-10 text-center text-sm text-muted bg-surface">
-        <div className="max-w-4xl mx-auto px-6">
-          {/* Brand */}
-          <h3 className="sr-only">בית בסדר: מידע וקישורים</h3>
-          <h4 className="font-bold text-base text-foreground mb-1">🏠 בית בסדר</h4>
-          <p className="text-muted mb-2">ניהול הבית ביחד, בכיף. משימות וקניות בחינם</p>
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <a href="https://github.com/eladjak/bayit-beseder" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 min-h-11 text-sm font-medium px-4 rounded-full bg-[#24292f]/10 dark:bg-white/10 text-foreground hover:bg-[#24292f]/20 transition-colors">
-              <svg className="w-4 h-4" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-              קוד פתוח ב-GitHub
-            </a>
-            <a href="/contact" className="inline-flex items-center gap-1 min-h-11 text-sm font-medium px-4 rounded-full bg-primary/10 text-primary-ink hover:bg-primary/20 transition-colors">נשמח למשוב!</a>
-          </div>
-
-          {/* Links grid */}
-          <nav aria-label="קישורי אתר" className="flex flex-wrap justify-center gap-x-6 gap-y-0 mb-2 text-sm">
-            <Link rel="nofollow" href="/dashboard" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">דשבורד</Link>
-            <Link href="/login" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">התחברות</Link>
-            <Link rel="nofollow" href="/tasks" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">משימות</Link>
-            <Link rel="nofollow" href="/shopping" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">קניות</Link>
-            <Link rel="nofollow" href="/weekly" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">שבועי</Link>
-            <Link rel="nofollow" href="/stats" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">סטטיסטיקות</Link>
-            <Link href="/blog" className="inline-flex min-h-11 items-center text-primary-ink hover:underline">בלוג</Link>
-          </nav>
-
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-0 mb-2 text-sm">
-            <Link href="/about" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">אודות</Link>
-            <Link href="/privacy" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">מדיניות פרטיות</Link>
-            <Link href="/terms" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">תנאי שימוש</Link>
-            <Link href="/contact" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">צור קשר</Link>
-            <Link href="/blog" className="inline-flex min-h-11 items-center text-muted hover:text-foreground hover:underline">טיפים לניהול הבית</Link>
-          </div>
-
-          <p className="text-muted">בית בסדר © 2026, נבנה באהבה בישראל 🇮🇱</p>
-        </div>
+      <footer className={styles.links}>
+        <Link rel="nofollow" href="/dashboard">
+          דשבורד
+        </Link>
+        <Link rel="nofollow" href="/tasks">
+          משימות
+        </Link>
+        <Link rel="nofollow" href="/shopping">
+          קניות
+        </Link>
+        <Link rel="nofollow" href="/weekly">
+          שבועי
+        </Link>
+        <Link rel="nofollow" href="/stats">
+          סטטיסטיקות
+        </Link>
+        {links.map(([href, label]) => (
+          <a key={href} href={href}>
+            {label}
+          </a>
+        ))}
+        <span>בית בסדר © 2027</span>
       </footer>
-
-      {/* Floating CTA — appears on scroll (desktop pill) */}
-      <FloatingCta />
-
-      {/* Sticky bottom CTA — mobile only */}
-      <StickyCta />
     </div>
   );
 }

@@ -15,7 +15,7 @@ const FAQ_DATA: FaqItem[] = [
   {
     id: "free",
     q: "האם האפליקציה בחינם?",
-    a: "כן. ניהול המשימות ורשימת הקניות המשותפת חינמיים לגמרי. יש גם מסלול Plus עם יכולות AI (תכנון שבועי חכם, סטטיסטיקה מלאה ועוד) ב-19₪ לחודש למשק בית, עם 30 יום ניסיון חינם.",
+    a: "כן. ניהול המשימות ורשימת הקניות המשותפת חינמיים לגמרי. יש גם מסלול Plus עם יכולות AI (תכנון שבועי חכם, סטטיסטיקה מלאה ועוד) ב-19₪ לחודש למשק בית.",
     followUps: ["האם צריך להוריד אפליקציה?", "איך עובד שיתוף עם הפרטנר?"],
   },
   {
@@ -27,19 +27,19 @@ const FAQ_DATA: FaqItem[] = [
   {
     id: "sharing",
     q: "איך עובד שיתוף הבית עם הפרטנר/ית?",
-    a: "אחרי ההרשמה שולחים הזמנה בוואטסאפ בלחיצה אחת. אחרי שהצד השני מצטרף, שניכם רואים מיד את אותן משימות, קניות ונקודות.",
+    a: "אחרי ההרשמה אפשר לשתף הזמנה לבית בוואטסאפ. מי שמצטרף לבית רואה את המשימות ואת רשימת הקניות המשותפת.",
     followUps: ["האם זה עובד למשפחות עם ילדים?", "מה עם פרטיות?"],
   },
   {
     id: "privacy",
     q: "מה עם פרטיות? המידע שלנו בטוח?",
-    a: "המידע נשמר אצל ספק ענן מוכר ועובר מוצפן. אנחנו לא מוכרים מידע ולא מפרסמים אותו. הנתונים של הבית מוצגים רק למי שחבר בו.",
+    a: "במדיניות הפרטיות שבתחתית הדף אפשר לקרוא אילו נתונים נשמרים ואיך מבקשים למחוק אותם.",
     followUps: ["האם האפליקציה בחינם?", "איך עובד שיתוף עם הפרטנר?"],
   },
   {
     id: "family",
     q: "האם זה עובד גם למשפחות עם ילדים, ולא רק לזוגות?",
-    a: "בהחלט! בית בסדר בנוי לכל סוג בית: זוגות, משפחות עם ילדים, שותפים לדירה וגם מי שגר לבד. בהרשמה בוחרים את סוג הבית והאפליקציה מתאימה את עצמה, כולל מצב ידידותי לילדים. כל אחד בבית רואה את חלקו ותורם.",
+    a: "כן. אפשר לנהל בית לבד, בזוג, עם המשפחה או עם שותפים לדירה.",
     followUps: ["האם האפליקציה בחינם?", "האם צריך להוריד אפליקציה?"],
   },
 ];
@@ -164,6 +164,7 @@ export function FaqChat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [askedIds, setAskedIds] = useState<Set<string>>(new Set());
+  const [retry, setRetry] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [history, setHistory] = useState<HistoryMessage[]>([]);
@@ -211,11 +212,12 @@ export function FaqChat() {
       });
 
       if (!res.ok || !res.body) {
-        const err = await res.json().catch(() => ({ error: "שגיאה לא ידועה" })) as { error?: string };
+        setRetry(true);
+        setInputValue(current => current || questionText);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === botMsgId
-              ? { ...m, text: err.error ?? "שגיאה בקבלת תשובה. נסו שוב.", streaming: false }
+              ? { ...m, text: "לא הצלחנו לקבל תשובה. נסו שוב בעוד רגע.", streaming: false }
               : m
           )
         );
@@ -259,6 +261,8 @@ export function FaqChat() {
         { role: "model", content: fullText },
       ]);
     } catch {
+      setRetry(true);
+      setInputValue(current => current || questionText);
       setMessages((prev) =>
         prev.map((m) =>
           m.id === botMsgId
@@ -342,6 +346,7 @@ export function FaqChat() {
     e.preventDefault();
     const trimmed = inputValue.trim();
     if (!trimmed || isTyping || isStreaming) return;
+    setRetry(false);
     setInputValue("");
     handleQuestion(trimmed);
   };
@@ -467,6 +472,9 @@ export function FaqChat() {
           <div ref={bottomRef} />
         </div>
 
+        {retry && <p role="alert" id="question-retry" className="px-4 py-2 text-foreground">
+          השאלה נשמרה בשדה. אפשר לנסות שוב או <a className="underline" href="/contact">ליצור קשר</a>.
+        </p>}
         {/* Input area */}
         <form
           onSubmit={handleSubmit}
@@ -474,9 +482,10 @@ export function FaqChat() {
         >
           <input
             ref={inputRef}
+            aria-describedby={retry ? "question-retry" : undefined}
             type="text"
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => { setRetry(false); setInputValue(e.target.value); }}
             placeholder="שאלו כל שאלה על בית בסדר..."
             aria-label="שאלו כל שאלה על בית בסדר"
             disabled={isBusy}
