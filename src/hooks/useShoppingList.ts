@@ -143,6 +143,9 @@ export function useShoppingList(): UseShoppingListReturn {
   const [storage, setStorage] = useState<"server" | "device">("server");
   const [retrying, setRetrying] = useState(false);
   const retryingRef = useRef(false);
+  const toggleSavedRef = useRef<Map<string, boolean>>(new Map());
+  const toggleQueueRef = useRef<Map<string, Promise<void>>>(new Map());
+  const toggleSeqRef = useRef<Map<string, number>>(new Map());
   const [loadError, setLoadError] = useState<string | null>(null);
   const [deviceItems, setDeviceItems] = useState<ShoppingItem[]>([]);
   const usingMockRef = useRef(false);
@@ -417,40 +420,67 @@ export function useShoppingList(): UseShoppingListReturn {
       return;
     }
 
-    // Optimistic update
+    const current = itemsRef.current.find((item) => item.id === id);
+    if (!current) return;
+    const nextChecked = !current.checked;
+    // With no write on its way, what is on the screen is what the database holds.
+    if (!toggleQueueRef.current.has(id)) toggleSavedRef.current.set(id, current.checked);
+    const seq = (toggleSeqRef.current.get(id) ?? 0) + 1;
+    toggleSeqRef.current.set(id, seq);
+
+    // Optimistic update (sync ref immediately so rapid double-taps see the new state)
+    itemsRef.current = itemsRef.current.map((item) =>
+      item.id === id ? { ...item, checked: nextChecked } : item
+    );
     setItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, checked: !item.checked } : item
+        item.id === id ? { ...item, checked: nextChecked } : item
       )
     );
 
-    try {
-      const supabase = createClient();
-      // Read current state from the ref to avoid stale closure issues on rapid toggles
-      const current = itemsRef.current.find((item) => item.id === id);
-      if (!current) return;
-
-      const { error } = await supabase
-        .from("shopping_items")
-        .update({ checked: !current.checked })
-        .eq("id", id);
-
-      if (error) {
-        // Revert optimistic update
-        setItems((prev) =>
-          prev.map((item) =>
-            item.id === id ? { ...item, checked: !item.checked } : item
-          )
-        );
-      }
-    } catch {
-      // Revert optimistic update
+    const revertToggle = () => {
+      // Never roll back a newer toggle choice if this request was superseded.
+      if (toggleSeqRef.current.get(id) !== seq) return;
+      // Go back to the last value the database confirmed, not to an earlier tap that also failed.
+      const savedChecked = toggleSavedRef.current.get(id) ?? !nextChecked;
+      itemsRef.current = itemsRef.current.map((item) =>
+        item.id === id ? { ...item, checked: savedChecked } : item
+      );
       setItems((prev) =>
         prev.map((item) =>
-          item.id === id ? { ...item, checked: !item.checked } : item
+          item.id === id ? { ...item, checked: savedChecked } : item
         )
       );
-    }
+    };
+
+    // Serialize DB writes per item so an older toggle can never arrive last and overwrite a newer one.
+    const prevRun = toggleQueueRef.current.get(id) ?? Promise.resolve();
+    const run = prevRun
+      .catch(() => {})
+      .then(async () => {
+        try {
+          const supabase = createClient();
+          const { error } = await supabase
+            .from("shopping_items")
+            .update({ checked: nextChecked })
+            .eq("id", id);
+
+          if (error) {
+            revertToggle();
+          } else {
+            toggleSavedRef.current.set(id, nextChecked);
+          }
+        } catch {
+          revertToggle();
+        }
+      })
+      .finally(() => {
+        if (toggleQueueRef.current.get(id) === run) {
+          toggleQueueRef.current.delete(id);
+        }
+      });
+    toggleQueueRef.current.set(id, run);
+    await run;
   }, [saveToLocalStorage]);
 
   const removeItem = useCallback(async (id: string) => {
@@ -463,9 +493,15 @@ export function useShoppingList(): UseShoppingListReturn {
       return;
     }
 
-    // Optimistic update
-    const previousItems = itemsRef.current;
+    // Optimistic update — restore only the removed item on failure so concurrent Realtime additions survive
+    const removedItem = itemsRef.current.find((item) => item.id === id);
+    itemsRef.current = itemsRef.current.filter((item) => item.id !== id);
     setItems((prev) => prev.filter((item) => item.id !== id));
+
+    const restoreRemoved = () => {
+      if (!removedItem) return;
+      setItems((prev) => (prev.some((i) => i.id === removedItem.id) ? prev : [removedItem, ...prev]));
+    };
 
     try {
       const supabase = createClient();
@@ -475,10 +511,10 @@ export function useShoppingList(): UseShoppingListReturn {
         .eq("id", id);
 
       if (error) {
-        setItems(previousItems);
+        restoreRemoved();
       }
     } catch {
-      setItems(previousItems);
+      restoreRemoved();
     }
   }, [saveToLocalStorage]);
 
@@ -532,9 +568,19 @@ export function useShoppingList(): UseShoppingListReturn {
       return;
     }
 
-    // Optimistic update
-    const previousItems = itemsRef.current;
+    // Optimistic update — restore only removed checked items on failure
+    const removedChecked = itemsRef.current.filter((item) => item.checked);
+    itemsRef.current = itemsRef.current.filter((item) => !item.checked);
     setItems((prev) => prev.filter((item) => !item.checked));
+
+    const restoreChecked = () => {
+      if (removedChecked.length === 0) return;
+      setItems((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id));
+        const missing = removedChecked.filter((i) => !existingIds.has(i.id));
+        return missing.length ? [...prev, ...missing] : prev;
+      });
+    };
 
     try {
       const supabase = createClient();
@@ -542,7 +588,7 @@ export function useShoppingList(): UseShoppingListReturn {
       // Get current user's household_id
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        setItems(previousItems);
+        restoreChecked();
         return;
       }
 
@@ -553,7 +599,7 @@ export function useShoppingList(): UseShoppingListReturn {
         .single();
 
       if (!profile?.household_id) {
-        setItems(previousItems);
+        restoreChecked();
         return;
       }
 
@@ -564,10 +610,10 @@ export function useShoppingList(): UseShoppingListReturn {
         .eq("checked", true);
 
       if (error) {
-        setItems(previousItems);
+        restoreChecked();
       }
     } catch {
-      setItems(previousItems);
+      restoreChecked();
     }
   }, [items, saveToLocalStorage]);
 

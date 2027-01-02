@@ -41,17 +41,17 @@
   --bb-dur-fast: 150ms;
   --bb-dur: 200ms;
   --bb-dur-sheet: 320ms;
-  --bb-text-xs: 13px;
+  --bb-text-xs: 0.8125rem;
   --bb-text-xs-line-height: 1.7;
-  --bb-text-sm: 15px;
+  --bb-text-sm: 0.9375rem;
   --bb-text-sm-line-height: 1.7;
-  --bb-text-base: 17px;
+  --bb-text-base: 1.0625rem;
   --bb-text-base-line-height: 1.7;
-  --bb-text-lg: 20px;
+  --bb-text-lg: 1.25rem;
   --bb-text-lg-line-height: 1.7;
-  --bb-text-xl: 24px;
+  --bb-text-xl: 1.5rem;
   --bb-text-xl-line-height: 1.2;
-  --bb-text-2xl: 30px;
+  --bb-text-2xl: 1.875rem;
   --bb-text-2xl-line-height: 1.2;
 }
 

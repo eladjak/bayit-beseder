@@ -107,19 +107,41 @@ export async function PATCH(request: NextRequest) {
   if (action === "note") {
     const { error } = await supabase
       .from("meal_plan")
-      .update({ note: note ?? null })
-      .eq("household_id", session.householdId)
-      .eq("plan_date", date);
+      .upsert(
+        { household_id: session.householdId, plan_date: date, note: note ?? null },
+        { onConflict: "household_id,plan_date" }
+      );
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   }
 
   if (action === "setMeal") {
+    if (mealId) {
+      const { data: ownedMeal, error: mealLookupError } = await supabase
+        .from("meals")
+        .select("id")
+        .eq("id", mealId)
+        .eq("household_id", session.householdId)
+        .maybeSingle();
+      if (mealLookupError) {
+        return NextResponse.json({ error: mealLookupError.message }, { status: 500 });
+      }
+      if (!ownedMeal) {
+        return NextResponse.json({ error: "הארוחה לא נמצאה" }, { status: 404 });
+      }
+    }
+
     const { error } = await supabase
       .from("meal_plan")
-      .update({ meal_id: mealId ?? null, status: "planned" as MealPlanStatus })
-      .eq("household_id", session.householdId)
-      .eq("plan_date", date);
+      .upsert(
+        {
+          household_id: session.householdId,
+          plan_date: date,
+          meal_id: mealId ?? null,
+          status: "planned" as MealPlanStatus,
+        },
+        { onConflict: "household_id,plan_date" }
+      );
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   }
@@ -127,9 +149,10 @@ export async function PATCH(request: NextRequest) {
   if (action === "cooked" || action === "skipped") {
     const { error } = await supabase
       .from("meal_plan")
-      .update({ status: action })
-      .eq("household_id", session.householdId)
-      .eq("plan_date", date);
+      .upsert(
+        { household_id: session.householdId, plan_date: date, status: action },
+        { onConflict: "household_id,plan_date" }
+      );
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true });
   }

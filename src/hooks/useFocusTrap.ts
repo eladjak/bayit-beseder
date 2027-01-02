@@ -21,39 +21,39 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>(
 ) {
   const containerRef = useRef<T>(null);
   const previousFocusRef = useRef<Element | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (!containerRef.current) return;
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (!containerRef.current) return;
 
-      if (e.key === "Escape" && onClose) {
+    if (e.key === "Escape" && onCloseRef.current) {
+      e.preventDefault();
+      onCloseRef.current();
+      return;
+    }
+
+    if (e.key !== "Tab") return;
+
+    const focusable = containerRef.current.querySelectorAll(FOCUSABLE_SELECTOR);
+    if (focusable.length === 0) return;
+
+    const first = focusable[0] as HTMLElement;
+    const last = focusable[focusable.length - 1] as HTMLElement;
+    const inside = containerRef.current.contains(document.activeElement);
+
+    if (e.shiftKey) {
+      if (!inside || document.activeElement === first) {
         e.preventDefault();
-        onClose();
-        return;
+        last.focus();
       }
-
-      if (e.key !== "Tab") return;
-
-      const focusable = containerRef.current.querySelectorAll(FOCUSABLE_SELECTOR);
-      if (focusable.length === 0) return;
-
-      const first = focusable[0] as HTMLElement;
-      const last = focusable[focusable.length - 1] as HTMLElement;
-
-      if (e.shiftKey) {
-        if (document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+    } else {
+      if (!inside || document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
-    },
-    [onClose]
-  );
+    }
+  }, []);
 
   useEffect(() => {
     if (!isActive) return;

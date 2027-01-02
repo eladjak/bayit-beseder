@@ -8,27 +8,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { WifiOff, X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
-const QUEUE_KEY = "bayit-offline-queue";
-
-function getQueueCount(): number {
-  if (typeof window === "undefined") return 0;
-  try {
-    const raw = localStorage.getItem(QUEUE_KEY);
-    if (!raw) return 0;
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.length : 0;
-  } catch {
-    return 0;
-  }
-}
-
 interface OfflineIndicatorProps {
   pendingCount?: number;
 }
 
 /**
  * OfflineIndicator — shows an amber banner when navigator.onLine is false.
- * Displays the number of queued actions waiting to sync.
+ * Does not claim offline edits are queued or synced automatically unless a caller passes pendingCount.
  * Slides in from the top with framer-motion.
  */
 function OfflineIndicatorV1({ pendingCount: externalCount }: OfflineIndicatorProps) {
@@ -37,13 +23,9 @@ function OfflineIndicatorV1({ pendingCount: externalCount }: OfflineIndicatorPro
     typeof window !== "undefined" ? navigator.onLine : true
   );
   const [dismissed, setDismissed] = useState(false);
-  const [localQueueCount, setLocalQueueCount] = useState(0);
-  const pendingCount = externalCount ?? localQueueCount;
+  const pendingCount = externalCount ?? 0;
 
   useEffect(() => {
-    // Read initial queue count
-    const initialTimer = window.setTimeout(() => setLocalQueueCount(getQueueCount()), 0);
-
     const handleOnline = () => {
       setIsOnline(true);
       setDismissed(false); // re-show indicator when next offline
@@ -51,25 +33,14 @@ function OfflineIndicatorV1({ pendingCount: externalCount }: OfflineIndicatorPro
     const handleOffline = () => {
       setIsOnline(false);
       setDismissed(false); // always show when going offline
-      setLocalQueueCount(getQueueCount());
     };
-
-    // Poll queue count when offline (every 2s)
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
-    if (!navigator.onLine) {
-      pollInterval = setInterval(() => {
-        setLocalQueueCount(getQueueCount());
-      }, 2000);
-    }
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
     return () => {
-      window.clearTimeout(initialTimer);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
-      if (pollInterval) clearInterval(pollInterval);
     };
   }, []);
 

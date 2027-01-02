@@ -51,8 +51,10 @@ export function jerusalemWallTimeToUtc(
   minute: number
 ): Date {
   const guess = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
-  const offsetMin = jerusalemOffsetMinutes(guess);
-  return new Date(guess.getTime() - offsetMin * 60_000);
+  const offset1 = jerusalemOffsetMinutes(guess);
+  const candidate = new Date(guess.getTime() - offset1 * 60_000);
+  const offset2 = jerusalemOffsetMinutes(candidate);
+  return offset2 === offset1 ? candidate : new Date(guess.getTime() - offset2 * 60_000);
 }
 
 /** Parse a YYYY-MM-DD date string plus an hour/minute into a UTC instant, IL-local. */

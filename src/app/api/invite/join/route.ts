@@ -126,33 +126,39 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Household owner not found" }, { status: 404 });
   }
 
-  if (memberList.some((m) => m.user_id === user.id)) {
+  const existingMember = memberList.find((m) => m.user_id === user.id);
+  if (existingMember?.role === "owner") {
     return NextResponse.json({ error: "cannot_join_own_household" }, { status: 409 });
   }
 
-  if (memberList.length >= MAX_HOUSEHOLD_MEMBERS) {
+  if (!existingMember && memberList.length >= MAX_HOUSEHOLD_MEMBERS) {
     return NextResponse.json({ error: "household_full" }, { status: 409 });
   }
 
-  const { error: memberError } = await serviceClient
-    .from("household_members")
-    .insert({
-      household_id: household.id,
-      user_id: user.id,
-      role: "member",
-    });
+  if (!existingMember) {
+    const { error: memberError } = await serviceClient
+      .from("household_members")
+      .insert({
+        household_id: household.id,
+        user_id: user.id,
+        role: "member",
+      });
 
-  if (memberError) {
-    console.error("[invite/join] Failed to add member:", memberError);
-    return NextResponse.json({ error: "Failed to join household" }, { status: 500 });
+    if (memberError) {
+      console.error("[invite/join] Failed to add member:", memberError);
+      return NextResponse.json({ error: "Failed to join household" }, { status: 500 });
+    }
   }
 
-  const { error: joinerUpdateError } = await serviceClient
-    .from("profiles")
-    .update({ household_id: household.id })
-    .eq("id", user.id);
+  const linkProfile = () =>
+    serviceClient.from("profiles").update({ household_id: household.id }).eq("id", user.id);
+  let { error: joinerUpdateError } = await linkProfile();
+  // The same write twice is harmless, and one more try finishes the join after a passing fault.
+  if (joinerUpdateError) ({ error: joinerUpdateError } = await linkProfile());
 
   if (joinerUpdateError) {
+    // Keep the membership. A retry finds it and only completes the profile. Deleting it here could
+    // remove a membership that a parallel retry has just completed.
     console.error("[invite/join] Failed to update joiner profile:", joinerUpdateError);
     return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }

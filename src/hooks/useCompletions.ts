@@ -7,6 +7,17 @@ import type {
   TaskCompletionRow,
 } from "@/lib/types/database";
 
+const JERUSALEM_DAY_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jerusalem",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function getJerusalemDayKey(value: Date): string {
+  return JERUSALEM_DAY_FORMATTER.format(value);
+}
+
 interface UseCompletionsOptions {
   /** Filter by task id */
   taskId?: string;
@@ -91,8 +102,9 @@ export function useCompletions(
         setCompletions(data ?? []);
       }
     } catch {
-      setCompletions([]);
-      setError(null);
+      // Keep previously loaded completions and expose the failed read when offline.
+      setError("Unable to load completions");
+      setLoadError("Unable to load completions");
     } finally {
       setLoading(false);
     }
@@ -102,18 +114,48 @@ export function useCompletions(
     fetchCompletions();
   }, [fetchCompletions]);
 
+  // Track the current Asia/Jerusalem calendar day so a screen left open across
+  // midnight automatically stops marking yesterday's recurring tasks complete.
+  const [todayKey, setTodayKey] = useState<string>(() => getJerusalemDayKey(new Date()));
+
+  useEffect(() => {
+    const syncDay = () => {
+      const next = getJerusalemDayKey(new Date());
+      setTodayKey((prev) => (prev === next ? prev : next));
+    };
+    const interval = setInterval(syncDay, 60_000);
+    const handleVisibility = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        syncDay();
+      }
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("focus", syncDay);
+    }
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibility);
+    }
+    return () => {
+      clearInterval(interval);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("focus", syncDay);
+      }
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleVisibility);
+      }
+    };
+  }, []);
+
   // Compute today's completion IDs (task IDs completed today)
   const todayCompletionIds = useMemo((): Set<string> => {
-    const day = (value: Date) => new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit",
-    }).format(value);
-    const today = day(new Date());
     const ids = new Set<string>();
     for (const c of completions) {
-      if (day(new Date(c.completed_at)) === today) ids.add(c.task_id);
+      if (getJerusalemDayKey(new Date(c.completed_at)) === todayKey) {
+        ids.add(c.task_id);
+      }
     }
     return ids;
-  }, [completions]);
+  }, [completions, todayKey]);
 
   const isCompletedToday = useCallback(
     (taskId: string): boolean => todayCompletionIds.has(taskId),
