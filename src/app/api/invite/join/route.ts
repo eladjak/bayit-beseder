@@ -150,10 +150,11 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const { error: joinerUpdateError } = await serviceClient
-    .from("profiles")
-    .update({ household_id: household.id })
-    .eq("id", user.id);
+  const linkProfile = () =>
+    serviceClient.from("profiles").update({ household_id: household.id }).eq("id", user.id);
+  let { error: joinerUpdateError } = await linkProfile();
+  // The same write twice is harmless, and one more try finishes the join after a passing fault.
+  if (joinerUpdateError) ({ error: joinerUpdateError } = await linkProfile());
 
   if (joinerUpdateError) {
     // Keep the membership. A retry finds it and only completes the profile. Deleting it here could

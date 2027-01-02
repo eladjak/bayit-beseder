@@ -183,10 +183,10 @@ describe("Fault 04: POST /api/invite/join recovers instead of permanently lockin
     );
     expect(r2.status).toBe(200);
 
-    // Now req1's profile update fails and attempts rollback
+    // Now the first attempt of req1 fails, and its own second try completes
     releaseFirstUpdate();
     const r1 = await req1Promise;
-    expect(r1.status).toBe(500);
+    expect(r1.status).toBe(200);
 
     // Membership that r2 relied on MUST still exist!
     expect(
