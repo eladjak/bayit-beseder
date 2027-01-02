@@ -125,7 +125,7 @@ export default function RootLayout({
     // suppressHydrationWarning: ThemeScript runs in <head> BEFORE React hydration
     // and adds "light"/"dark" + --color-primary to <html>. Without this flag, every
     // page logs a hydration-mismatch warning to the console (the "1 Issue" badge).
-    <html lang="he" dir="rtl" suppressHydrationWarning>
+    <html lang="he" dir="rtl" className={heebo.variable} suppressHydrationWarning>
       <head>
         {/* Must run before any app chunk: recovers from stale-build 404s (white screen). */}
         <script dangerouslySetInnerHTML={{ __html: BOOT_GUARD_SOURCE }} />
@@ -145,7 +145,7 @@ export default function RootLayout({
           />
         )}
       </head>
-      <body className={`${heebo.variable} font-sans antialiased`}>
+      <body className="font-sans antialiased">
         <BootReady />
         <ThemeProvider>
           <LanguageProvider>
