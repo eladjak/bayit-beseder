@@ -39,15 +39,11 @@ const links = [
 ];
 
 export default function LandingPage() {
-  // Match Photo's art direction without preloading the desktop file on phones.
+  // Match the mobile <source>. Next adds a deployment query to the desktop
+  // <Image>, so let its high-priority request use that exact URL directly.
   preload("/laundry/home900.webp", {
     as: "image",
     media: "(max-width: 700px)",
-    fetchPriority: "high",
-  });
-  preload("/laundry/home1536.webp", {
-    as: "image",
-    media: "(width > 700px)",
     fetchPriority: "high",
   });
 
