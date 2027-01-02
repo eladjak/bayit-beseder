@@ -1,6 +1,7 @@
+import { preload } from "react-dom";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { FaqChat } from "@/components/landing/landing-dynamics";
+import { Faq } from "@/components/landing/Faq";
 import { Laundry, Line, Photo } from "@/components/landing/Laundry";
 import styles from "@/components/landing/laundry.module.css";
 
@@ -38,6 +39,18 @@ const links = [
 ];
 
 export default function LandingPage() {
+  // Match Photo's art direction without preloading the desktop file on phones.
+  preload("/laundry/home900.webp", {
+    as: "image",
+    media: "(max-width: 700px)",
+    fetchPriority: "high",
+  });
+  preload("/laundry/home1536.webp", {
+    as: "image",
+    media: "(width > 700px)",
+    fetchPriority: "high",
+  });
+
   return (
     <div dir="rtl" lang="he" className={styles.page}>
       <script
@@ -97,7 +110,7 @@ export default function LandingPage() {
             </p>
             <a href="/first-week">לתכנון השבוע הראשון</a>
           </section>
-          <FaqChat />
+          <Faq />
         </Laundry>
       </main>
       <footer className={styles.links}>

@@ -258,6 +258,49 @@
   font-weight: bold;
   text-decoration: underline;
 }
+.faq {
+  position: relative;
+  width: min(86%, 48rem);
+  margin: 2rem auto clamp(4rem, 8vw, 8rem);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  background: #fffdf5;
+  box-shadow: 0 8px 22px #6746201a, 0 3px #efdfbb;
+  outline: 2px dashed #d5a342;
+  outline-offset: -9px;
+  overflow-wrap: anywhere;
+}
+.faq::before {
+  content: "";
+  position: absolute;
+  inset: -0.85rem 0 auto;
+  margin: auto;
+  width: 7rem;
+  height: 1.8rem;
+  background: #edb543aa;
+  transform: rotate(-4deg);
+}
+.page .faq h2 {
+  margin-block: 0.6rem 1.4rem;
+  text-align: center;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  color: var(--forest);
+}
+.faq dl > div {
+  padding-block: 1rem;
+}
+.faq dl > div + div {
+  border-top: 1px solid #e6d9ba;
+}
+.faq dt {
+  color: var(--forest);
+  font-size: clamp(1.15rem, 1.65vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.faq dd {
+  margin-block-start: 0.35rem;
+  font-size: clamp(1.05rem, 1.35vw, 1.2rem);
+}
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -282,21 +325,27 @@
 }
 @media (max-width: 700px) {
   .nav {
-    inset: 0.65rem 2% auto;
-    gap: 0.25rem;
+    inset: 0 0 auto;
+    padding: calc(0.5rem + env(safe-area-inset-top)) 2% 0.5rem;
+    background: var(--cream);
+    box-shadow: 0 2px 8px #43220624;
+    pointer-events: auto;
+    flex-wrap: wrap;
+    gap: 4px;
     font-size: 0.875rem;
   }
   .nav a,
   .nav a:first-child {
-    padding: 0.35rem 0.65rem;
+    padding: 0.35rem 2.2vw;
     font-size: inherit;
+    box-shadow: none;
   }
   .nav svg {
     display: none;
   }
   .scene {
     align-items: flex-start;
-    padding: 6.25rem 8% 21rem;
+    padding: calc(6.25rem + env(safe-area-inset-top)) 8% 21rem;
   }
   .paper {
     width: 100%;
@@ -342,12 +391,6 @@
     padding-inline: 7%;
   }
 }
-@media (max-width: 360px) {
-  .nav a,
-  .nav a:first-child {
-    padding-inline: 0.4rem;
-  }
-}
 @media (prefers-reduced-motion: no-preference) and (min-width: 701px) {
   .photo img[src*="fold"] {
     animation: settle 0.55s ease-out;
@@ -390,12 +433,6 @@
     height: 62%;
     mask-image: linear-gradient(transparent, #000 12%);
   }
-  .nav {
-    flex-wrap: wrap;
-  }
-  .nav a {
-    padding-inline: 0.5rem;
-  }
 }
 @media (max-width: 550px) {
   .page .jobs button {
@@ -417,13 +454,6 @@
 }
 
 @media (max-width: 700px) {
-  .page .nav {
-    gap: 4px;
-    inset: 10px 2% auto;
-  }
-  .page .nav a {
-    padding-inline: 2.2vw;
-  }
   .page .paper {
     padding-inline: 5vw;
   }
@@ -443,9 +473,6 @@
   }
   .page .people button {
     overflow-wrap: anywhere;
-  }
-  .page form input {
-    min-width: 0;
   }
 }
 .people button[data-hovered="true"] {
