@@ -137,9 +137,10 @@
 }
 .page h1,
 .page h2 {
+  font-family: var(--font-heading-he), var(--font-heading-latin), var(--font-sans), sans-serif;
   font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   font-size: clamp(2.4rem, 4.5vw, 5.6rem);
   text-wrap: balance;
 }
