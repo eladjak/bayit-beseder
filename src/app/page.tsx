@@ -1,9 +1,14 @@
 import { preload } from "react-dom";
 import Link from "next/link";
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import { Faq } from "@/components/landing/Faq";
 import { Laundry, Line, Photo } from "@/components/landing/Laundry";
 import styles from "@/components/landing/laundry.module.css";
+
+// Two families, not one with two files: the second file of one family would replace the first and lose the Hebrew letters.
+const headingHebrew = localFont({ variable: "--font-heading-he", src: "../fonts/playpen-sans-hebrew-hebrew-700-normal.woff2", weight: "700", display: "swap" });
+const headingLatin = localFont({ variable: "--font-heading-latin", src: "../fonts/playpen-sans-hebrew-latin-700-normal.woff2", weight: "700", display: "swap", preload: false });
 
 const title = "בית בסדר | חלוקת משימות בבית ורשימת קניות משותפת";
 const description =
@@ -48,7 +53,7 @@ export default function LandingPage() {
   });
 
   return (
-    <div dir="rtl" lang="he" className={styles.page}>
+    <div dir="rtl" lang="he" className={`${styles.page} ${headingHebrew.variable} ${headingLatin.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
